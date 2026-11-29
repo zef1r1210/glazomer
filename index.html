@@ -140,10 +140,20 @@
   .nums div { background: #000; padding: 13px; }
   .nums span { display: block; font-size: 12px; color: var(--muted); }
   .nums strong { font-weight: 400; font-size: 21px; font-variant-numeric: tabular-nums; }
-  .explain { font-weight: 300; max-width: 62ch; }
+  .steps { list-style: none; counter-reset: st; max-width: 64ch; }
+  .steps li { counter-increment: st; position: relative; padding: 0 0 18px 42px; }
+  .steps li::before { content: counter(st); position: absolute; left: 0; top: 1px; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--neon); color: var(--neon); font-size: 13px; display: grid; place-items: center; box-shadow: 0 0 10px rgba(56,189,248,.25); }
+  .steps li:not(:last-child)::after { content: ""; position: absolute; left: 13px; top: 32px; bottom: 4px; width: 1px; background: var(--line); }
+  .steps p { font-weight: 300; font-size: 17px; color: var(--text); }
+  .steps .f { margin-top: 8px; display: inline-block; padding: 8px 14px; border: 1px solid var(--line); background: rgba(56,189,248,.05); font-size: 18px; color: #fff; letter-spacing: .01em; font-variant-numeric: tabular-nums; white-space: pre-wrap; }
+  .scale { margin-top: 4px; }
+  .scale text { font-family: var(--font); }
+  .scale-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .scale-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
 
   .explore { margin-top: 22px; border: 1px solid var(--line); padding: 16px; background: var(--panel); }
-  .explore .xt { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+  .explore .xt { font-size: 15px; color: var(--text); margin-bottom: 12px; font-weight: 300; }
+  .explore .xt::before { content: "Попробуйте сами · "; color: var(--neon); font-weight: 500; }
   .explore .xt b { color: var(--text); font-weight: 500; }
   .explore canvas { border-color: rgba(56,189,248,.12); background: #000; }
   .explore .xcap { margin-top: 12px; font-size: 15px; font-variant-numeric: tabular-nums; min-height: 24px; }
@@ -169,7 +179,7 @@
   .review .e { color: var(--muted); font-size: 14px; text-align: right; }
   .review .g { font-size: 14px; min-width: 92px; text-align: right; }
   .review .body { padding: 0 0 18px 40px; }
-  .review .body p { color: var(--muted); font-size: 15px; font-weight: 300; max-width: 64ch; }
+  .review .body > p { color: var(--muted); font-size: 15px; font-weight: 300; max-width: 64ch; margin-bottom: 14px; }
   .copied { color: var(--neon); font-size: 14px; }
 
   .spark { margin-top: 14px; }
@@ -330,8 +340,9 @@
         <div><span>|X − X₀|</span><strong id="rAbs"></strong></div>
         <div><span>Ошибка</span><strong id="rRel"></strong></div>
       </div>
-      <div class="lbl">Как решить точно</div>
-      <div class="explain" id="explain"></div>
+      <div id="scale" class="scale"></div>
+      <div class="lbl" style="margin-top:26px">Как решить точно</div>
+      <ol class="steps" id="explain"></ol>
       <div id="xHost"></div>
       <div class="row" style="margin-top:22px"><button class="btn" id="nextBtn">Дальше</button></div>
     </section>
@@ -440,6 +451,18 @@ function explorerShell(host, intro) {
 }
 
 const SEG = { L: 50, R: 630 };
+const sgn = v => v >= 0 ? "+" : "−";
+function axisTicks(g, y, X, { tenths = true, big = 26 } = {}) {
+  for (let i = 0; i <= 10; i++) {
+    const t = i / 10, x = X(t), major = i === 0 || i === 10 || i === 5;
+    g.strokeStyle = major ? NEON : "rgba(56,189,248,.45)"; g.lineWidth = major ? 2 : 1.2;
+    g.beginPath(); g.moveTo(x, y - (major ? 12 : 7)); g.lineTo(x, y + (major ? 12 : 7)); g.stroke();
+    if (tenths && !major) txt(g, fmt(t, 1), x, y + 38, { size: 18, c: DIM });
+  }
+  txt(g, "0", X(0), y + 42, { size: big, c: WHITE }); txt(g, "1", X(1), y + 42, { size: big, c: WHITE });
+  txt(g, "½", X(.5), y + 42, { size: big, c: MUTED });
+}
+
 const RANDOM_TASKS = {
   segment: { topic: "eye", name: "Точка на отрезке", gen() {
     const p = rnd(0.04, 0.96);
@@ -447,26 +470,34 @@ const RANDOM_TASKS = {
     const base = (g, y) => {
       glow(g, NEON, 10); g.strokeStyle = NEON; g.lineWidth = 2;
       g.beginPath(); g.moveTo(SEG.L, y); g.lineTo(SEG.R, y); g.stroke();
-      [SEG.L, SEG.R].forEach(x => { g.beginPath(); g.moveTo(x, y - 10); g.lineTo(x, y + 10); g.stroke(); }); noGlow(g);
-      txt(g, "0", SEG.L, y + 40); txt(g, "1", SEG.R, y + 40);
+      [SEG.L, SEG.R].forEach(x => { g.beginPath(); g.moveTo(x, y - 12); g.lineTo(x, y + 12); g.stroke(); }); noGlow(g);
+      txt(g, "0", SEG.L, y + 44, { size: 26 }); txt(g, "1", SEG.R, y + 44, { size: 26 });
     };
-    return { text: "Где на отрезке от 0 до 1 стоит точка?", unit: "", h: 130,
+    const quarter = v => v < .25 ? "первой" : v < .5 ? "второй" : v < .75 ? "третьей" : "четвёртой";
+    return { text: "Где на отрезке от 0 до 1 стоит точка?", unit: "", h: 140,
       draw(g, ans) {
-        base(g, 66); dot(g, X(p), 66, 7, WHITE, 16);
-        if (ans != null && Number.isFinite(ans)) { const ax = X(Math.max(0, Math.min(1, ans))); g.strokeStyle = AMBER; g.lineWidth = 2; g.beginPath(); g.moveTo(ax, 40); g.lineTo(ax, 92); g.stroke(); txt(g, "ваш", ax, 30, { c: AMBER, size: 16 }); }
+        base(g, 70); dot(g, X(p), 70, 8, WHITE, 16);
+        if (ans != null && Number.isFinite(ans)) { const ax = X(Math.max(0, Math.min(1, ans))); g.strokeStyle = AMBER; g.lineWidth = 2.5; g.beginPath(); g.moveTo(ax, 44); g.lineTo(ax, 96); g.stroke(); txt(g, "вы", ax, 34, { c: AMBER, size: 22 }); }
       },
       X0: p, impossible: x => x < 0 || x > 1,
-      explain: "Ответ — расстояние от 0 до точки, делённое на длину отрезка. Приём: сначала найдите глазами середину, потом четверти, и уточняйте внутри нужной четверти.",
+      steps: [
+        ["Ответ — какая доля отрезка лежит от 0 до точки.", "x = (расстояние от 0) ÷ (длина отрезка)"],
+        ["Сначала найдите глазами середину, потом четверти — это опоры.", "¼ = 0,25   ½ = 0,5   ¾ = 0,75"],
+        [`Точка была в ${quarter(p)} четверти. Уточняем внутри неё.`, `x = ${fmt(p, 3)}`],
+      ],
       explore(host) {
-        const x = explorerShell(host, "<b>Подвигайте точку.</b> Пунктир — середина и четверти: опоры, от которых удобно отсчитывать.");
+        const x = explorerShell(host, "Подвигайте точку. Деления — десятые доли, пунктир — четверти.");
         let v = p;
-        const draw = () => { const g = prep(x.el, 150); base(g, 80);
-          [0.25, 0.5, 0.75].forEach(t => { g.setLineDash([4, 6]); g.strokeStyle = DIM; g.lineWidth = 1; g.beginPath(); g.moveTo(X(t), 40); g.lineTo(X(t), 120); g.stroke(); g.setLineDash([]); txt(g, t === .5 ? "½" : t === .25 ? "¼" : "¾", X(t), 32, { size: 16 }); });
-          dot(g, X(v), 80, 9, WHITE, 18);
-          const q = v < .25 ? "первой" : v < .5 ? "второй" : v < .75 ? "третьей" : "четвёртой";
-          x.cap.innerHTML = `Точка на <b>${fmt(v, 2)}</b> — в ${q} четверти.`;
+        const draw = () => { const g = prep(x.el, 170), y = 96;
+          [0.25, 0.75].forEach(t => { g.setLineDash([4, 6]); g.strokeStyle = DIM; g.lineWidth = 1; g.beginPath(); g.moveTo(X(t), 30); g.lineTo(X(t), y); g.stroke(); g.setLineDash([]); txt(g, t === .25 ? "¼" : "¾", X(t), 24, { size: 22 }); });
+          glow(g, NEON, 8); g.strokeStyle = NEON; g.lineWidth = 2; g.beginPath(); g.moveTo(SEG.L, y); g.lineTo(SEG.R, y); g.stroke(); noGlow(g);
+          g.fillStyle = "rgba(56,189,248,.14)"; g.fillRect(SEG.L, y - 5, X(v) - SEG.L, 10);
+          axisTicks(g, y, X);
+          dot(g, X(v), y, 11, WHITE, 20);
+          txt(g, fmt(v, 2), X(v), y - 26, { size: 26, c: WHITE, w: 500 });
+          x.cap.innerHTML = `Точка на <b>${fmt(v, 2)}</b> — в ${quarter(v)} четверти, между ${fmt(Math.floor(v * 10) / 10, 1)} и ${fmt(Math.min(1, Math.floor(v * 10) / 10 + .1), 1)}.`;
         };
-        draggable(x.el, () => [{ x: X(v), y: 80, id: 0 }], (id, mx) => { v = Math.max(0, Math.min(1, (mx - SEG.L) / (SEG.R - SEG.L))); draw(); });
+        draggable(x.el, () => [{ x: X(v), y: 96, id: 0 }], (id, mx) => { v = Math.max(0, Math.min(1, (mx - SEG.L) / (SEG.R - SEG.L))); draw(); });
         draw();
       } };
   }},
@@ -475,27 +506,38 @@ const RANDOM_TASKS = {
     const deg = rint(12, 168), rot = rnd(0, 360);
     const cx = 340, cy = 150, L = 125;
     const ray = (g, a, c, lw = 2, gl = true) => { if (gl) glow(g, c, 10); g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + L * Math.cos(a), cy - L * Math.sin(a)); g.stroke(); noGlow(g); };
+    const near = [45, 90, 135, 180].reduce((b, t) => Math.abs(t - deg) < Math.abs(b - deg) ? t : b, 45), diff = deg - near;
     return { text: "Сколько градусов в этом угле?", unit: "°", h: 300,
       draw(g, ans) {
         const a1 = rot * Math.PI / 180, a2 = (rot + deg) * Math.PI / 180;
+        g.fillStyle = "rgba(56,189,248,.08)"; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, 60, -a2, -a1); g.closePath(); g.fill();
         ray(g, a1, NEON); ray(g, a2, NEON);
-        g.strokeStyle = MUTED; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, 30, -a2, -a1); g.stroke();
-        if (ans != null && Number.isFinite(ans)) { g.setLineDash([5, 6]); ray(g, a1 + Math.max(0, Math.min(180, ans)) * Math.PI / 180, AMBER, 2, false); g.setLineDash([]); }
+        if (ans != null && Number.isFinite(ans)) { g.setLineDash([6, 7]); ray(g, a1 + Math.max(0, Math.min(180, ans)) * Math.PI / 180, AMBER, 2.5, false); g.setLineDash([]);
+          const aa = a1 + Math.max(0, Math.min(180, ans)) * Math.PI / 180; txt(g, "вы", cx + (L + 24) * Math.cos(aa), cy - (L + 24) * Math.sin(aa) + 8, { c: AMBER, size: 22 }); }
       },
       X0: deg, impossible: x => x <= 0 || x >= 180,
-      explain: `Ориентиры: прямой угол — 90°, его половина — 45°, развёрнутый — 180°. Сравните угол с ближайшим ориентиром и прибавьте или отнимите. Здесь было ${deg}°. Пунктир на рисунке — ваш ответ.`,
+      steps: [
+        ["Держите в голове ориентиры.", "90° — прямой угол   45° — его половина   180° — прямая"],
+        [`Ближайший ориентир здесь — ${near}°. Насколько угол больше или меньше?`, `${deg}° = ${near}° ${sgn(diff)} ${Math.abs(diff)}°`],
+        ["Пунктир на рисунке — ваш ответ, голубые лучи — настоящий угол.", null],
+      ],
       explore(host) {
-        const x = explorerShell(host, "<b>Потяните конец луча.</b> Серые линии — ориентиры 45°, 90° и 135°.");
+        const x = explorerShell(host, "Потяните белую точку — это конец луча. Транспортир показывает градусы.");
         let a = deg;
-        const ox = 340, oy = 230, R = 180;
-        const draw = () => { const g = prep(x.el, 280);
-          [45, 90, 135].forEach(t => { const r = t * Math.PI / 180; g.setLineDash([4, 6]); g.strokeStyle = DIM; g.lineWidth = 1; g.beginPath(); g.moveTo(ox, oy); g.lineTo(ox + R * Math.cos(r), oy - R * Math.sin(r)); g.stroke(); g.setLineDash([]); txt(g, t + "°", ox + (R + 24) * Math.cos(r), oy - (R + 24) * Math.sin(r) + 6, { size: 15, c: MUTED }); });
+        const ox = 340, oy = 250, R = 200;
+        const draw = () => { const g = prep(x.el, 300);
+          g.strokeStyle = "rgba(56,189,248,.25)"; g.lineWidth = 1; g.beginPath(); g.arc(ox, oy, R, Math.PI, 0); g.stroke();
+          for (let t = 0; t <= 180; t += 5) { const r = t * Math.PI / 180, big = t % 30 === 0, mid = t % 10 === 0, l = big ? 16 : mid ? 10 : 5;
+            g.strokeStyle = big ? NEON : "rgba(56,189,248,.4)"; g.lineWidth = big ? 1.6 : 1;
+            g.beginPath(); g.moveTo(ox + R * Math.cos(r), oy - R * Math.sin(r)); g.lineTo(ox + (R - l) * Math.cos(r), oy - (R - l) * Math.sin(r)); g.stroke();
+            if (big) txt(g, t, ox + (R + 26) * Math.cos(r), oy - (R + 26) * Math.sin(r) + 7, { size: 20, c: t % 90 === 0 ? WHITE : MUTED }); }
           const r = a * Math.PI / 180;
-          glow(g, NEON, 10); g.strokeStyle = NEON; g.lineWidth = 2.5; g.beginPath(); g.moveTo(ox + R, oy); g.lineTo(ox, oy); g.lineTo(ox + R * Math.cos(r), oy - R * Math.sin(r)); g.stroke(); noGlow(g);
-          g.strokeStyle = MUTED; g.lineWidth = 1; g.beginPath(); g.arc(ox, oy, 40, -r, 0); g.stroke();
-          dot(g, ox + R * Math.cos(r), oy - R * Math.sin(r), 8, WHITE);
-          const near = [45, 90, 135, 180].reduce((b, t) => Math.abs(t - a) < Math.abs(b - a) ? t : b, 45);
-          x.cap.innerHTML = `Угол <b>${Math.round(a)}°</b> — это ориентир ${near}° ${a >= near ? "плюс" : "минус"} ${Math.abs(Math.round(a - near))}°.`;
+          g.fillStyle = "rgba(56,189,248,.12)"; g.beginPath(); g.moveTo(ox, oy); g.arc(ox, oy, R - 22, -r, 0); g.closePath(); g.fill();
+          glow(g, NEON, 10); g.strokeStyle = NEON; g.lineWidth = 3; g.beginPath(); g.moveTo(ox + R, oy); g.lineTo(ox, oy); g.lineTo(ox + R * Math.cos(r), oy - R * Math.sin(r)); g.stroke(); noGlow(g);
+          dot(g, ox + R * Math.cos(r), oy - R * Math.sin(r), 11, WHITE, 18);
+          txt(g, Math.round(a) + "°", ox + 70 * Math.cos(r / 2), oy - 70 * Math.sin(r / 2) + 10, { size: 30, c: WHITE, w: 500 });
+          const n = [45, 90, 135, 180].reduce((b, t) => Math.abs(t - a) < Math.abs(b - a) ? t : b, 45), d = Math.round(a - n);
+          x.cap.innerHTML = `<b>${Math.round(a)}°</b> = ${n}° ${sgn(d)} ${Math.abs(d)}°`;
         };
         draggable(x.el, () => { const r = a * Math.PI / 180; return [{ x: ox + R * Math.cos(r), y: oy - R * Math.sin(r), id: 0 }]; },
           (id, mx, my) => { a = Math.max(1, Math.min(179, Math.atan2(oy - my, mx - ox) * 180 / Math.PI)); draw(); });
@@ -517,15 +559,20 @@ const RANDOM_TASKS = {
     }
     const X0 = area / (rw * rh);
     const base = g => {
+      g.fillStyle = "rgba(233,243,255,.10)"; g.fillRect(36, 36, rw, rh);
       g.strokeStyle = WHITE; g.lineWidth = 1.5; glow(g, WHITE, 8); g.strokeRect(36, 36, rw, rh); noGlow(g);
-      txt(g, "1", 36 + rw + 14, 36 + rh / 2 + 7, { align: "left" });
+      txt(g, "= 1", 36 + rw + 12, 36 + rh / 2 + 8, { align: "left", size: 24, c: WHITE });
       glow(g, NEON, 12); poly(g, pts, NEON, "rgba(56,189,248,.10)"); noGlow(g);
     };
     return { text: `Во сколько раз площадь ${curve ? "фигуры" : "многоугольника"} больше площади маленького прямоугольника?`, unit: "раз", h: 330,
       draw: g => base(g), X0, impossible: x => x <= 0,
-      explain: `Точная площадь ${curve ? "кривой фигуры — по формуле S = πR²(1 + a²/2)" : "многоугольника — по координатам вершин (формула шнурков)"}, делённая на площадь прямоугольника. Приём: мысленно уложите прямоугольники в фигуру рядами.`,
+      steps: [
+        ["Маленький прямоугольник — единица измерения. Вопрос: сколько таких «плиток» поместится в фигуру?", null],
+        [curve ? "Площадь кривой фигуры считается по формуле." : "Площадь многоугольника считается по координатам вершин (формула шнурков).", curve ? `S = πR²(1 + a²⁄2) ≈ ${Math.round(area)}` : `S ≈ ${Math.round(area)}`],
+        ["Делим на площадь прямоугольника.", `${Math.round(area)} ÷ (${rw}·${rh}) ≈ ${fmt(X0, 2)}`],
+      ],
       explore(host) {
-        const x = explorerShell(host, "<b>Уложите прямоугольники.</b> Двигайте ползунок — сетка из таких же прямоугольников ляжет на фигуру. Целые клетки считаем за 1, обрезанные — примерно за ½.");
+        const x = explorerShell(host, "Двигайте ползунок — плитки ложатся на фигуру рядами. Целая плитка = 1, обрезанная ≈ ½.");
         const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
         const x0 = Math.min(...xs), y0 = Math.min(...ys), x1 = Math.max(...xs), y1 = Math.max(...ys), C = [];
         for (let yy = y0; yy < y1; yy += rh) for (let xx = x0; xx < x1; xx += rw) {
@@ -536,11 +583,15 @@ const RANDOM_TASKS = {
         let show = 0;
         const draw = () => { const g = prep(x.el, 330); base(g);
           const k = Math.round(show * C.length), part = C.slice(0, k);
-          part.forEach(c => { g.fillStyle = c.full ? "rgba(56,189,248,.28)" : "rgba(251,191,36,.18)"; g.fillRect(c.x + 1, c.y + 1, rw - 2, rh - 2); g.strokeStyle = c.full ? NEON : AMBER; g.lineWidth = .8; g.strokeRect(c.x + 1, c.y + 1, rw - 2, rh - 2); });
+          g.save(); g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.clip();
+          part.forEach(c => { g.fillStyle = c.full ? "rgba(56,189,248,.32)" : "rgba(251,191,36,.28)"; g.fillRect(c.x + 1, c.y + 1, rw - 2, rh - 2); });
+          g.restore();
+          part.forEach(c => { g.strokeStyle = c.full ? "rgba(56,189,248,.9)" : "rgba(251,191,36,.7)"; g.lineWidth = 1; g.strokeRect(c.x + .5, c.y + .5, rw - 1, rh - 1); });
+          glow(g, NEON, 10); poly(g, pts, NEON, null, 2.5); noGlow(g);
           const f = part.filter(c => c.full).length, h = part.length - f;
-          x.cap.innerHTML = k ? `Целых: <b>${f}</b>, обрезанных: <b>${h}</b> → оценка ≈ ${f} + ${h}/2 = <b>${fmt(f + h / 2, 1)}</b>${k === C.length ? ` · точно: <b>${fmt(X0, 2)}</b>` : ""}` : "Сдвиньте ползунок вправо.";
+          x.cap.innerHTML = k ? `<span style="color:var(--neon)">■</span> целых ${f} + <span style="color:var(--amber)">■</span> обрезанных ${h} × ½ ≈ <b>${fmt(f + h / 2, 1)}</b>${k === C.length ? ` · точно <b>${fmt(X0, 2)}</b>` : ""}` : "Сдвиньте ползунок вправо.";
         };
-        slider(x.sl, "Сетка", 0, 1, 0.01, 0, v => Math.round(v * 100) + "%", v => { show = v; draw(); });
+        slider(x.sl, "Плитки", 0, 1, 0.01, 0, v => Math.round(v * 100) + "%", v => { show = v; draw(); });
         draw();
       } };
   }},
@@ -552,23 +603,30 @@ const RANDOM_TASKS = {
     const [cx, cy] = cen(pts);
     return { text: `Нажмите туда, где находится <b>центр масс</b> этих ${k} одинаковых точек.`, h: H,
       draw(g, mark, show) {
-        pts.forEach(p => dot(g, p[0], p[1], 5, WHITE, 12));
-        if (mark) cross(g, mark[0], mark[1], NEON);
-        if (show) { glow(g, MINT, 10); g.strokeStyle = MINT; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy, 8, 0, 7); g.stroke();
-          g.setLineDash([4, 6]); g.beginPath(); g.arc(cx, cy, 0.05 * W, 0, 7); g.stroke(); g.setLineDash([]); noGlow(g); }
+        pts.forEach(p => dot(g, p[0], p[1], 6, WHITE, 12));
+        if (show) { g.fillStyle = "rgba(110,231,183,.08)"; g.beginPath(); g.arc(cx, cy, 0.05 * W, 0, 7); g.fill();
+          glow(g, MINT, 10); g.strokeStyle = MINT; g.lineWidth = 1.5; g.setLineDash([4, 6]); g.beginPath(); g.arc(cx, cy, 0.05 * W, 0, 7); g.stroke(); g.setLineDash([]);
+          g.lineWidth = 2.5; g.beginPath(); g.arc(cx, cy, 9, 0, 7); g.stroke(); noGlow(g); txt(g, "точно", cx, cy - 44, { c: MINT, size: 22 }); }
+        if (mark) { cross(g, mark[0], mark[1], AMBER); if (show) txt(g, "вы", mark[0] + 26, mark[1] + 8, { c: AMBER, size: 22, align: "left" }); }
       },
       X0: [cx, cy],
-      explain: "Центр масс одинаковых точек — среднее их координат. Зелёный кружок — точный ответ, пунктир — зона «отлично» (5% ширины поля). Приём: найдите середину двух далёких точек и сдвигайте к скоплениям.",
+      steps: [
+        ["Центр масс одинаковых точек — это среднее их координат.", "x = (x₁ + … + xₙ) ÷ n     y = (y₁ + … + yₙ) ÷ n"],
+        ["Приём: возьмите середину двух самых далёких точек и сдвиньте её к месту, где точек больше.", null],
+        ["Зелёный кружок — ответ, светлая зона вокруг — «отлично» (ошибка до 5% ширины поля).", null],
+      ],
       explore(host) {
-        const x = explorerShell(host, "<b>Перетаскивайте точки.</b> Центр масс (зелёный) сразу сдвигается: он тянется туда, где точек больше.");
+        const x = explorerShell(host, "Перетаскивайте точки. Центр масс сразу едет туда, где точек больше.");
         const P = pts.map(p => p.slice());
         const draw = () => { const g = prep(x.el, H); const [mx, my] = cen(P);
-          P.forEach(p => { g.strokeStyle = "rgba(110,231,183,.18)"; g.lineWidth = 1; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(mx, my); g.stroke(); });
-          P.forEach(p => dot(g, p[0], p[1], 7, WHITE, 12));
-          glow(g, MINT, 14); g.strokeStyle = MINT; g.lineWidth = 2.5; g.beginPath(); g.arc(mx, my, 10, 0, 7); g.stroke(); noGlow(g);
-          x.cap.innerHTML = `Центр масс — это среднее ${P.length} точек по x и по y: (<b>${Math.round(mx)}</b>; <b>${Math.round(my)}</b>).`;
+          g.setLineDash([3, 6]); g.strokeStyle = "rgba(110,231,183,.35)"; g.lineWidth = 1;
+          g.beginPath(); g.moveTo(mx, 0); g.lineTo(mx, H); g.moveTo(0, my); g.lineTo(W, my); g.stroke(); g.setLineDash([]);
+          P.forEach(p => { g.strokeStyle = "rgba(110,231,183,.22)"; g.lineWidth = 1; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(mx, my); g.stroke(); });
+          P.forEach(p => dot(g, p[0], p[1], 9, WHITE, 12));
+          glow(g, MINT, 14); g.fillStyle = MINT; g.beginPath(); g.arc(mx, my, 8, 0, 7); g.fill(); g.strokeStyle = MINT; g.lineWidth = 2; g.beginPath(); g.arc(mx, my, 16, 0, 7); g.stroke(); noGlow(g);
+          x.cap.innerHTML = `Центр масс — среднее ${P.length} точек: по горизонтали и по вертикали (пунктир).`;
         };
-        draggable(x.el, () => P.map((p, i) => ({ x: p[0], y: p[1], id: i })), (i, mx, my) => { P[i] = [Math.max(8, Math.min(W - 8, mx)), Math.max(8, Math.min(H - 8, my))]; draw(); });
+        draggable(x.el, () => P.map((p, i) => ({ x: p[0], y: p[1], id: i })), (i, mx, my) => { P[i] = [Math.max(10, Math.min(W - 10, mx)), Math.max(10, Math.min(H - 10, my))]; draw(); });
         draw();
       } };
   }},
@@ -579,20 +637,32 @@ const RANDOM_TASKS = {
     const X0 = side(A, B, D);
     return { text: `Две стороны треугольника — <b>${A}</b> и <b>${B}</b> см, угол между ними <b>${D}°</b>. Какова третья сторона?`, unit: "см",
       X0, impossible: x => x <= Math.abs(A - B) || x >= A + B,
-      explain: `Теорема косинусов: c² = a² + b² − 2ab·cos γ = ${A}² + ${B}² − 2·${A}·${B}·cos ${D}°. Здравый смысл: третья сторона больше ${Math.abs(A - B)} и меньше ${A + B}; чем больше угол, тем она длиннее.`,
+      steps: [
+        ["Здравый смысл: третья сторона длиннее разности и короче суммы двух других.", `${Math.abs(A - B)} < c < ${A + B}`],
+        ["Чем больше угол между сторонами, тем длиннее c. Точная формула — теорема косинусов.", "c² = a² + b² − 2ab·cos γ"],
+        ["Подставляем.", `c² = ${A}² + ${B}² − 2·${A}·${B}·cos ${D}° ≈ ${fmt(X0 * X0, 1)}`],
+        ["Извлекаем корень.", `c ≈ ${fmt(X0, 2)} см`],
+      ],
       explore(host) {
-        const x = explorerShell(host, "<b>Меняйте угол и стороны.</b> При 90° работает теорема Пифагора, а при угле, близком к 180°, третья сторона почти равна сумме двух других.");
+        const x = explorerShell(host, "Меняйте угол и стороны. При 90° это теорема Пифагора; при угле около 180° треугольник «складывается» и c ≈ a + b.");
         let a = A, b = B, d = D;
-        const draw = () => { const g = prep(x.el, 300), r = d * Math.PI / 180;
-          const pts0 = [[0, 0], [a, 0], [b * Math.cos(r), b * Math.sin(r)]];
-          const minX = Math.min(...pts0.map(p => p[0])), maxX = Math.max(...pts0.map(p => p[0])), maxY = Math.max(...pts0.map(p => p[1]));
-          const s = Math.min(560 / (maxX - minX || 1), 230 / (maxY || 1)), ox = 340 - (minX + maxX) / 2 * s, oy = 265;
-          const P = pts0.map(p => [ox + p[0] * s, oy - p[1] * s]);
-          glow(g, NEON, 10); g.strokeStyle = NEON; g.lineWidth = 2.5; g.beginPath(); g.moveTo(...P[1]); g.lineTo(...P[0]); g.lineTo(...P[2]); g.stroke(); noGlow(g);
-          glow(g, AMBER, 12); g.strokeStyle = AMBER; g.lineWidth = 2.5; g.beginPath(); g.moveTo(...P[1]); g.lineTo(...P[2]); g.stroke(); noGlow(g);
-          g.strokeStyle = MUTED; g.lineWidth = 1; g.beginPath(); g.arc(P[0][0], P[0][1], 24, -r, 0); g.stroke();
-          const c = side(a, b, d);
-          x.cap.innerHTML = `c = √(${a}² + ${b}² − 2·${a}·${b}·cos ${d}°) = <b>${fmt(c, 2)}</b>${d === 90 ? " — теорема Пифагора" : ""} · всегда от ${Math.abs(a - b)} до ${a + b}`;
+        const draw = () => { const g = prep(x.el, 320), r = d * Math.PI / 180;
+          const p0 = [[0, 0], [a, 0], [b * Math.cos(r), b * Math.sin(r)]];
+          const minX = Math.min(...p0.map(p => p[0])), maxX = Math.max(...p0.map(p => p[0])), maxY = Math.max(...p0.map(p => p[1]));
+          const s = Math.min(520 / (maxX - minX || 1), 220 / (maxY || 1)), ox = 340 - (minX + maxX) / 2 * s, oy = 270;
+          const P = p0.map(p => [ox + p[0] * s, oy - p[1] * s]);
+          g.fillStyle = "rgba(56,189,248,.07)"; poly(g, P, null, "rgba(56,189,248,.07)");
+          glow(g, NEON, 10); g.strokeStyle = NEON; g.lineWidth = 3; g.beginPath(); g.moveTo(...P[1]); g.lineTo(...P[0]); g.lineTo(...P[2]); g.stroke(); noGlow(g);
+          glow(g, AMBER, 12); g.strokeStyle = AMBER; g.lineWidth = 3; g.beginPath(); g.moveTo(...P[1]); g.lineTo(...P[2]); g.stroke(); noGlow(g);
+          if (d === 90) { g.strokeStyle = MUTED; g.lineWidth = 1.5; g.strokeRect(P[0][0], P[0][1] - 18, 18, 18); }
+          else { g.strokeStyle = WHITE; g.lineWidth = 1.5; g.beginPath(); g.arc(P[0][0], P[0][1], 30, -r, 0); g.stroke(); }
+          txt(g, "γ", P[0][0] + 46 * Math.cos(r / 2), P[0][1] - 46 * Math.sin(r / 2) + 8, { size: 24, c: WHITE });
+          txt(g, `a = ${a}`, (P[0][0] + P[1][0]) / 2, oy + 34, { c: NEON, size: 24 });
+          const mb = [(P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2], nb = [-Math.sin(r), -Math.cos(r)];
+          txt(g, `b = ${b}`, mb[0] + nb[0] * 44, mb[1] + nb[1] * 44 + 8, { c: NEON, size: 24 });
+          const c = side(a, b, d), mc = [(P[1][0] + P[2][0]) / 2, (P[1][1] + P[2][1]) / 2];
+          txt(g, `c ≈ ${fmt(c, 1)}`, mc[0] + 18, mc[1], { c: AMBER, size: 26, w: 500, align: "left" });
+          x.cap.innerHTML = `c = √(${a}² + ${b}² − 2·${a}·${b}·cos ${d}°) = <b>${fmt(c, 2)}</b>${d === 90 ? " — Пифагор" : ""}`;
         };
         slider(x.sl, "Угол γ", 5, 175, 1, d, v => v + "°", v => { d = v; draw(); });
         slider(x.sl, "Сторона a", 3, 25, 1, a, v => v, v => { a = v; draw(); });
@@ -607,18 +677,25 @@ const RANDOM_TASKS = {
     const X0 = root(N);
     return { text: `Решите приближённо уравнение <b>x³ + x = ${N}</b>.`, unit: "",
       X0, impossible: x => x <= 0,
-      explain: `При больших x слагаемое x мало рядом с x³, поэтому x ≈ ∛${N} ≈ ${fmt(Math.cbrt(N), 2)}, а настоящий корень чуть меньше. Точно его находят численно, например методом Ньютона.`,
+      steps: [
+        ["Когда x больше 2, слагаемое x очень мало рядом с x³ — им можно пренебречь.", "x³ + x ≈ x³"],
+        ["Значит, x — это примерно кубический корень.", `x ≈ ∛${N} ≈ ${fmt(Math.cbrt(N), 2)}`],
+        ["Настоящий корень чуть меньше (его находят численно, методом Ньютона).", `x ≈ ${fmt(X0, 3)}`],
+      ],
       explore(host) {
-        const x = explorerShell(host, "<b>Двигайте уровень N.</b> Корень — там, где голубая кривая y = x³ + x пересекает уровень. Пунктир — y = x³: он почти совпадает, поэтому x ≈ ∛N.");
+        const x = explorerShell(host, "Двигайте уровень N. Корень — точка, где кривая y = x³ + x пересекает уровень. Пунктир — y = x³: почти та же кривая.");
         let n = N;
-        const draw = () => { const g = prep(x.el, 300), xm = 7.2, ym = 380, L = 50, R = 650, T = 20, B = 270;
+        const draw = () => { const g = prep(x.el, 320), xm = 7.2, ym = 380, L = 60, R = 650, T = 20, B = 270;
           const X = v => L + v / xm * (R - L), Y = v => B - v / ym * (B - T);
-          g.strokeStyle = DIM; g.lineWidth = 1; g.beginPath(); g.moveTo(L, T); g.lineTo(L, B); g.lineTo(R, B); g.stroke();
-          for (let i = 1; i <= 7; i++) txt(g, i, X(i), B + 22, { size: 14 });
-          g.setLineDash([5, 6]); g.strokeStyle = MUTED; g.beginPath(); for (let v = 0; v <= xm; v += .05) { const yy = Math.max(T, Y(v ** 3)); v ? g.lineTo(X(v), yy) : g.moveTo(X(v), yy); } g.stroke(); g.setLineDash([]);
-          glow(g, NEON, 10); g.strokeStyle = NEON; g.lineWidth = 2.5; g.beginPath(); for (let v = 0; v <= xm; v += .05) { const yy = Math.max(T, Y(v ** 3 + v)); v ? g.lineTo(X(v), yy) : g.moveTo(X(v), yy); } g.stroke(); noGlow(g);
-          g.strokeStyle = AMBER; g.lineWidth = 1.5; g.beginPath(); g.moveTo(L, Y(n)); g.lineTo(R, Y(n)); g.stroke(); txt(g, "N = " + n, R - 6, Y(n) - 8, { c: AMBER, size: 15, align: "right" });
-          const r = root(n); dot(g, X(r), Y(n), 7, WHITE);
+          for (let i = 1; i <= 7; i++) { g.strokeStyle = "rgba(56,189,248,.08)"; g.lineWidth = 1; g.beginPath(); g.moveTo(X(i), T); g.lineTo(X(i), B); g.stroke(); txt(g, i, X(i), B + 32, { size: 22 }); }
+          [100, 200, 300].forEach(v => { g.strokeStyle = "rgba(56,189,248,.08)"; g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(R, Y(v)); g.stroke(); txt(g, v, L - 10, Y(v) + 7, { size: 18, align: "right" }); });
+          g.strokeStyle = MUTED; g.lineWidth = 1.5; g.beginPath(); g.moveTo(L, T); g.lineTo(L, B); g.lineTo(R, B); g.stroke();
+          const curve = (f, c, lw, dash) => { g.save(); g.beginPath(); g.rect(L, T, R - L, B - T); g.clip(); if (dash) g.setLineDash(dash); g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); for (let v = 0; v <= xm; v += .03) { const yy = Y(f(v)); v ? g.lineTo(X(v), yy) : g.moveTo(X(v), yy); } g.stroke(); g.restore(); };
+          curve(v => v ** 3, MUTED, 1.5, [6, 6]); glow(g, NEON, 10); curve(v => v ** 3 + v, NEON, 3); noGlow(g);
+          g.strokeStyle = AMBER; g.lineWidth = 2; g.beginPath(); g.moveTo(L, Y(n)); g.lineTo(R, Y(n)); g.stroke(); txt(g, "N = " + n, R - 6, Y(n) - 10, { c: AMBER, size: 22, align: "right" });
+          const r = root(n);
+          g.setLineDash([4, 5]); g.strokeStyle = WHITE; g.lineWidth = 1; g.beginPath(); g.moveTo(X(r), Y(n)); g.lineTo(X(r), B); g.stroke(); g.setLineDash([]);
+          dot(g, X(r), Y(n), 9, WHITE); txt(g, "x ≈ " + fmt(r, 2), X(r) + 12, B - 10, { size: 22, c: WHITE, align: "left", w: 500 });
           x.cap.innerHTML = `Корень <b>${fmt(r, 3)}</b>, а ∛${n} = ${fmt(Math.cbrt(n), 3)} — разница всего ${fmt(Math.cbrt(n) - r, 3)}.`;
         };
         slider(x.sl, "N", 4, 360, 1, n, v => v, v => { n = v; draw(); });
@@ -629,22 +706,28 @@ const RANDOM_TASKS = {
   average: { topic: "mind", name: "Среднее значение", extraTime: 10, gen() {
     const arr = Array.from({ length: 40 }, () => Math.round(10 + 990 * Math.pow(rand(), 2.2)));
     const mean = A => A.reduce((s, v) => s + v, 0) / A.length;
-    const X0 = mean(arr), mn = Math.min(...arr), mx = Math.max(...arr);
+    const X0 = mean(arr), mn = Math.min(...arr), mx = Math.max(...arr), sum = arr.reduce((s, v) => s + v, 0);
     return { text: "Каково среднее арифметическое этих 40 чисел?", numbers: arr.join(" "), unit: "",
       X0, impossible: x => x < mn || x > mx,
-      explain: `Среднее — сумма, делённая на 40. Ловушка: середина между наименьшим (${mn}) и наибольшим (${mx}) — это ${(mn + mx) / 2}, но маленьких чисел больше, поэтому среднее заметно ниже.`,
+      steps: [
+        ["Ловушка: взять середину между самым маленьким и самым большим числом.", `(${mn} + ${mx}) ÷ 2 = ${fmt((mn + mx) / 2, 1)}`],
+        ["Но маленьких чисел здесь гораздо больше — они «перевешивают», и среднее сдвигается вниз.", null],
+        ["Точно: сумма всех чисел, делённая на их количество.", `${sum.toLocaleString("ru-RU")} ÷ 40 = ${fmt(X0, 1)}`],
+      ],
       explore(host) {
-        const x = explorerShell(host, "<b>Среднее — точка равновесия.</b> Числа — грузики на линейке, треугольник — опора. Перетащите грузики: опора едет туда, где груза больше. Пунктир — середина между крайними числами.");
+        const x = explorerShell(host, "Среднее — точка равновесия. Числа — грузики на линейке, треугольник — опора, на которой линейка не падает. Перетащите грузики.");
         const A = arr.slice();
         const L = 40, R = 640, X = v => L + v / 1000 * (R - L), V = px => Math.round(Math.max(0, Math.min(1000, (px - L) / (R - L) * 1000)));
-        const layout = () => { const bins = {}; return A.map((v, i) => { const b = Math.round(X(v) / 14); bins[b] = (bins[b] || 0) + 1; return { i, x: X(v), y: 190 - (bins[b] - 1) * 13 }; }); };
-        const draw = () => { const g = prep(x.el, 270), m = mean(A), lo = Math.min(...A), hi = Math.max(...A);
-          g.strokeStyle = WHITE; g.lineWidth = 2; g.beginPath(); g.moveTo(L, 200); g.lineTo(R, 200); g.stroke();
-          [0, 250, 500, 750, 1000].forEach(t => txt(g, t, X(t), 258, { size: 13 }));
-          g.setLineDash([4, 6]); g.strokeStyle = MUTED; g.beginPath(); g.moveTo(X((lo + hi) / 2), 40); g.lineTo(X((lo + hi) / 2), 200); g.stroke(); g.setLineDash([]);
-          layout().forEach(d => dot(g, d.x, d.y, 5, NEON, 8));
-          glow(g, AMBER, 12); poly(g, [[X(m), 202], [X(m) - 13, 232], [X(m) + 13, 232]], AMBER, "rgba(251,191,36,.25)"); noGlow(g);
-          x.cap.innerHTML = `Среднее <b>${fmt(m, 1)}</b> · середина крайних ${fmt((lo + hi) / 2, 1)}`;
+        const layout = () => { const bins = {}; return A.map((v, i) => { const b = Math.round(X(v) / 16); bins[b] = (bins[b] || 0) + 1; return { i, x: X(v), y: 186 - (bins[b] - 1) * 15 }; }); };
+        const draw = () => { const g = prep(x.el, 290), m = mean(A), lo = Math.min(...A), hi = Math.max(...A), mid = (lo + hi) / 2;
+          g.strokeStyle = WHITE; g.lineWidth = 3; g.beginPath(); g.moveTo(L, 198); g.lineTo(R, 198); g.stroke();
+          [0, 250, 500, 750, 1000].forEach(t => { g.strokeStyle = MUTED; g.lineWidth = 1; g.beginPath(); g.moveTo(X(t), 198); g.lineTo(X(t), 206); g.stroke(); txt(g, t, X(t), 280, { size: 18 }); });
+          g.setLineDash([5, 6]); g.strokeStyle = MUTED; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(mid), 30); g.lineTo(X(mid), 198); g.stroke(); g.setLineDash([]);
+          txt(g, "середина", X(mid), 24, { size: 18 });
+          layout().forEach(d => dot(g, d.x, d.y, 6, NEON, 8));
+          glow(g, AMBER, 12); poly(g, [[X(m), 200], [X(m) - 16, 240], [X(m) + 16, 240]], AMBER, "rgba(251,191,36,.3)"); noGlow(g);
+          txt(g, fmt(m, 0), X(m), 262, { size: 22, c: AMBER, w: 500 });
+          x.cap.innerHTML = `Среднее <b>${fmt(m, 1)}</b> · середина крайних ${fmt(mid, 1)}`;
         };
         draggable(x.el, () => layout().map(d => ({ x: d.x, y: d.y, id: d.i })), (i, mx) => { A[i] = V(mx); draw(); });
         draw();
@@ -655,67 +738,113 @@ const RANDOM_TASKS = {
 const s3 = Math.sqrt(3);
 const regular = (n, r, rot, cx, cy) => Array.from({ length: n }, (_, i) => { const t = rot + i * 2 * Math.PI / n; return [cx + r * Math.cos(t), cy - r * Math.sin(t)]; });
 const circ = (g, cx, cy, r, c, f) => { g.beginPath(); g.arc(cx, cy, r, 0, 7); if (f) { g.fillStyle = f; g.fill(); } g.strokeStyle = c; g.lineWidth = 2; g.stroke(); };
+// Монте-Карло: точки падают постепенно, справа — график, как доля приближается к ответу
 function montecarlo(host, spec) {
-  const x = explorerShell(host, "<b>Бросайте случайные точки</b> в большую фигуру. Доля точек, попавших в маленькую, приближается к ответу — так площади считают компьютеры.");
-  const cx = 340, cy = 170, R = 140, pts = [];
+  const x = explorerShell(host, "Бросайте случайные точки в большую фигуру. Доля голубых (попавших внутрь) приближается к ответу — так площади считают компьютеры.");
+  const cx = 200, cy = 180, R = 150, pts = [], hist = [];
   const sh = spec(cx, cy, R);
-  const draw = () => { const g = prep(x.el, 340);
-    pts.forEach(p => { g.fillStyle = p[2] ? NEON : DIM; g.fillRect(p[0] - 1.5, p[1] - 1.5, 3, 3); });
+  let anim = null;
+  const draw = () => { const g = prep(x.el, 370);
+    pts.forEach(p => { g.fillStyle = p[2] ? NEON : "rgba(125,142,163,.55)"; g.beginPath(); g.arc(p[0], p[1], 2.2, 0, 7); g.fill(); });
     sh.drawOuter(g); sh.drawInner(g);
+    // график сходимости
+    const L = 400, Rr = 660, T = 40, B = 320, Y = v => B - v * (B - T);
+    g.strokeStyle = MUTED; g.lineWidth = 1; g.beginPath(); g.moveTo(L, T); g.lineTo(L, B); g.lineTo(Rr, B); g.stroke();
+    txt(g, "1", L - 8, T + 6, { size: 18, align: "right" }); txt(g, "0", L - 8, B + 6, { size: 18, align: "right" });
+    txt(g, "бросков →", Rr, B + 32, { size: 18, align: "right" });
+    g.setLineDash([6, 6]); g.strokeStyle = MINT; g.lineWidth = 1.5; g.beginPath(); g.moveTo(L, Y(sh.X0)); g.lineTo(Rr, Y(sh.X0)); g.stroke(); g.setLineDash([]);
+    txt(g, "ответ " + fmt(sh.X0, 3), Rr, Y(sh.X0) - 10, { size: 18, c: MINT, align: "right" });
+    if (hist.length > 1) { glow(g, NEON, 8); g.strokeStyle = NEON; g.lineWidth = 2; g.beginPath(); hist.forEach((v, i) => { const xx = L + i / (Math.max(hist.length, 60) - 1) * (Rr - L); i ? g.lineTo(xx, Y(v)) : g.moveTo(xx, Y(v)); }); g.stroke(); noGlow(g); }
     const k = pts.filter(p => p[2]).length;
-    x.cap.innerHTML = pts.length ? `Попало <b>${k}</b> из ${pts.length} → <b>${fmt(k / pts.length, 3)}</b> · точный ответ ${fmt(sh.X0, 3)}` : "Нажмите «Бросить точки».";
+    x.cap.innerHTML = pts.length ? `Внутри <b>${k}</b> из ${pts.length} → доля <b>${fmt(k / pts.length, 3)}</b> · точный ответ ${fmt(sh.X0, 3)}` : "Нажмите «Бросить точки».";
   };
+  const throwSome = n => { let c = 0, guard = 0; while (c < n && guard++ < 10000) { const p = [cx + (Math.random() * 2 - 1) * R * 1.05, cy + (Math.random() * 2 - 1) * R * 1.05]; if (!sh.inOuter(p[0], p[1])) continue; p.push(sh.inInner(p[0], p[1])); pts.push(p); c++; } hist.push(pts.filter(p => p[2]).length / pts.length); };
   const row = document.createElement("div"); row.className = "row";
-  const b1 = document.createElement("button"); b1.className = "btn sm"; b1.textContent = "Бросить 300 точек";
+  const b1 = document.createElement("button"); b1.className = "btn sm"; b1.textContent = "Бросить 600 точек";
   const b2 = document.createElement("button"); b2.className = "btn sm plain"; b2.textContent = "Сначала";
-  b1.onclick = () => { let n = 0; while (n < 300) { const p = [cx + (Math.random() * 2 - 1) * R * 1.05, cy + (Math.random() * 2 - 1) * R * 1.05]; if (!sh.inOuter(p[0], p[1])) continue; p.push(sh.inInner(p[0], p[1])); pts.push(p); n++; } draw(); };
-  b2.onclick = () => { pts.length = 0; draw(); };
+  b1.onclick = () => { cancelAnimationFrame(anim); let left = 60; const step = () => { throwSome(10); draw(); if (--left > 0 && !reduced) anim = requestAnimationFrame(step); else { while (left-- > 0) throwSome(10); draw(); } }; step(); };
+  b2.onclick = () => { cancelAnimationFrame(anim); pts.length = 0; hist.length = 0; draw(); };
   row.append(b1, b2); x.sl.appendChild(row); draw();
 }
+// Кавальери: слева тело сбоку с плоскостью сечения, справа — само сечение
 function slices(host, spec) {
-  const x = explorerShell(host, "<b>Двигайте высоту сечения.</b> Объём — это сумма тонких слоёв (принцип Кавальери). Слева фигура сбоку, справа — сечение на этой высоте.");
+  const x = explorerShell(host, "Двигайте высоту. Тело режется на тонкие слои; справа — слой на этой высоте. Ответ — средняя доля голубого по всем слоям.");
   let t = 0;
-  const draw = () => { const g = prep(x.el, 300), cy = 150, S = 110;
-    spec.side(g, 170, cy, S);
-    g.strokeStyle = AMBER; g.lineWidth = 1.5; g.beginPath(); g.moveTo(40, cy - t * S); g.lineTo(300, cy - t * S); g.stroke();
-    const s = spec.cut(t);
-    const shape = (k, r, c, f) => { if (r <= 0) return; if (k === "circle") circ(g, 500, cy, r * S, c, f); else { g.fillStyle = f; g.fillRect(500 - r * S, cy - r * S, 2 * r * S, 2 * r * S); g.strokeStyle = c; g.lineWidth = 2; g.strokeRect(500 - r * S, cy - r * S, 2 * r * S, 2 * r * S); } };
-    glow(g, WHITE, 6); shape(s.outer[0], s.outer[1], WHITE, "rgba(233,243,255,.04)"); noGlow(g);
-    glow(g, NEON, 10); shape(s.inner[0], s.inner[1], NEON, "rgba(56,189,248,.20)"); noGlow(g);
+  const draw = () => { const g = prep(x.el, 330), cy = 165, S = 120, lx = 175, rx = 510;
+    spec.side(g, lx, cy, S);
+    const s = spec.cut(t), yy = cy - t * S, ow = Math.max(s.outer[1], s.inner[1]) * S;
+    g.fillStyle = "rgba(251,191,36,.10)"; g.strokeStyle = AMBER; g.lineWidth = 2;
+    g.beginPath(); g.ellipse(lx, yy, Math.max(S, ow) + 18, 14, 0, 0, 7); g.fill(); g.stroke();
+    g.setLineDash([3, 6]); g.strokeStyle = "rgba(251,191,36,.5)"; g.lineWidth = 1; g.beginPath(); g.moveTo(lx + S + 22, yy); g.lineTo(rx - S - 14, cy); g.stroke(); g.setLineDash([]);
+    txt(g, "сбоку", lx, 316, { size: 20 }); txt(g, "сечение", rx, 316, { size: 20 });
+    const shape = (k, r, c, f) => { if (r <= 0) return; if (k === "circle") circ(g, rx, cy, r * S, c, f); else { g.fillStyle = f; g.fillRect(rx - r * S, cy - r * S, 2 * r * S, 2 * r * S); g.strokeStyle = c; g.lineWidth = 2; g.strokeRect(rx - r * S, cy - r * S, 2 * r * S, 2 * r * S); } };
+    glow(g, WHITE, 6); shape(s.outer[0], s.outer[1], WHITE, "rgba(233,243,255,.05)"); noGlow(g);
+    glow(g, NEON, 10); shape(s.inner[0], s.inner[1], NEON, "rgba(56,189,248,.28)"); noGlow(g);
     const ar = (k, r) => r <= 0 ? 0 : k === "circle" ? Math.PI * r * r : 4 * r * r;
     const q = ar(...s.outer) ? ar(...s.inner) / ar(...s.outer) : 0;
-    x.cap.innerHTML = `В этом слое внутренняя фигура занимает <b>${fmt(q, 3)}</b>. Среднее по всем слоям = ответ <b>${fmt(spec.X0, 3)}</b>.`;
+    x.cap.innerHTML = `В этом слое голубое занимает <b>${fmt(q, 3)}</b>. Среднее по всем слоям = <b>${fmt(spec.X0, 3)}</b>.`;
   };
   slider(x.sl, "Высота", -1, 1, 0.01, 0, v => fmt(v, 2), v => { t = v; draw(); });
   draw();
 }
 const sideSquare = (g, cx, cy, S) => { g.strokeStyle = WHITE; g.lineWidth = 1.5; g.strokeRect(cx - S, cy - S, 2 * S, 2 * S); };
 const sideCircle = (g, cx, cy, S) => { glow(g, NEON, 8); circ(g, cx, cy, S, NEON, "rgba(56,189,248,.12)"); noGlow(g); };
-const ringOuter = (cx, cy, R) => ({ inOuter: (x, y) => Math.hypot(x - cx, y - cy) <= R, drawOuter: g => { g.strokeStyle = WHITE; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke(); } });
+const ringOuter = (cx, cy, R) => ({ inOuter: (x, y) => Math.hypot(x - cx, y - cy) <= R, drawOuter: g => { g.strokeStyle = WHITE; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke(); } });
 const ONCE = [
-  { q: "Какую часть объёма куба занимает вписанный в него <b>шар</b>?", X0: Math.PI / 6, ex: "Диаметр шара равен ребру куба a. V шара = (4/3)π(a/2)³ = πa³/6, V куба = a³, отношение π/6 ≈ 0,524. Инженеры обычно отвечают «половина», школьники — от 2/3 до 9/10.",
+  { q: "Какую часть объёма куба занимает вписанный в него <b>шар</b>?", X0: Math.PI / 6,
+    st: [["Шар касается всех шести граней, поэтому его диаметр равен ребру куба.", "2r = a"], ["Объёмы.", "V шара = (4/3)π(a/2)³ = πa³/6     V куба = a³"], ["Отношение.", "π/6 ≈ 0,524"], ["Интересно: инженеры обычно отвечают «половина», школьники — от 2/3 до 9/10.", null]],
     x: h => slices(h, { X0: Math.PI / 6, side: (g, cx, cy, S) => { sideSquare(g, cx, cy, S); sideCircle(g, cx, cy, S); }, cut: t => ({ outer: ["square", 1], inner: ["circle", Math.sqrt(Math.max(0, 1 - t * t))] }) }) },
-  { q: "Какую часть площади квадрата занимает вписанный в него <b>круг</b>?", X0: Math.PI / 4, ex: "Сторона квадрата 2r. πr² / 4r² = π/4 ≈ 0,785.",
+  { q: "Какую часть площади квадрата занимает вписанный в него <b>круг</b>?", X0: Math.PI / 4,
+    st: [["Сторона квадрата равна диаметру круга.", "a = 2r"], ["Площади.", "круг πr²     квадрат 4r²"], ["Отношение.", "π/4 ≈ 0,785"]],
     x: h => montecarlo(h, (cx, cy, R) => ({ X0: Math.PI / 4, inOuter: (x, y) => Math.abs(x - cx) <= R && Math.abs(y - cy) <= R, inInner: (x, y) => Math.hypot(x - cx, y - cy) <= R,
-      drawOuter: g => { g.strokeStyle = WHITE; g.lineWidth = 1.5; g.strokeRect(cx - R, cy - R, 2 * R, 2 * R); }, drawInner: g => { glow(g, NEON, 8); circ(g, cx, cy, R, NEON); noGlow(g); } })) },
-  { q: "Какую часть объёма цилиндра, <b>описанного вокруг шара</b>, занимает сам шар?", X0: 2 / 3, ex: "Высота цилиндра 2r. V шара = (4/3)πr³, V цилиндра = 2πr³, отношение 2/3. Архимед так гордился этим открытием, что попросил выбить шар в цилиндре на своей могиле.",
+      drawOuter: g => { g.strokeStyle = WHITE; g.lineWidth = 2; g.strokeRect(cx - R, cy - R, 2 * R, 2 * R); }, drawInner: g => { glow(g, NEON, 8); circ(g, cx, cy, R, NEON); noGlow(g); } })) },
+  { q: "Какую часть объёма цилиндра, <b>описанного вокруг шара</b>, занимает сам шар?", X0: 2 / 3,
+    st: [["Высота цилиндра равна диаметру шара.", "h = 2r"], ["Объёмы.", "V шара = (4/3)πr³     V цилиндра = πr²·2r = 2πr³"], ["Отношение.", "2/3 ≈ 0,667"], ["Архимед так гордился этим открытием, что попросил выбить шар в цилиндре на своей могиле.", null]],
     x: h => slices(h, { X0: 2 / 3, side: (g, cx, cy, S) => { sideSquare(g, cx, cy, S); sideCircle(g, cx, cy, S); }, cut: t => ({ outer: ["circle", 1], inner: ["circle", Math.sqrt(Math.max(0, 1 - t * t))] }) }) },
-  { q: "Какую часть объёма цилиндра занимает <b>конус</b> с тем же основанием и высотой?", X0: 1 / 3, ex: "V конуса = ⅓·S·h, V цилиндра = S·h, отношение 1/3.",
+  { q: "Какую часть объёма цилиндра занимает <b>конус</b> с тем же основанием и высотой?", X0: 1 / 3,
+    st: [["Объёмы при одинаковых основании S и высоте h.", "V конуса = ⅓·S·h     V цилиндра = S·h"], ["Отношение.", "1/3 ≈ 0,333"]],
     x: h => slices(h, { X0: 1 / 3, side: (g, cx, cy, S) => { sideSquare(g, cx, cy, S); glow(g, NEON, 8); poly(g, [[cx, cy - S], [cx - S, cy + S], [cx + S, cy + S]], NEON, "rgba(56,189,248,.12)"); noGlow(g); }, cut: t => ({ outer: ["circle", 1], inner: ["circle", (1 - t) / 2] }) }) },
-  { q: "Какую часть площади круга занимает вписанный в него <b>квадрат</b>?", X0: 2 / Math.PI, ex: "Диагональ квадрата равна 2r, его площадь 2r². 2r² / πr² = 2/π ≈ 0,637.",
+  { q: "Какую часть площади круга занимает вписанный в него <b>квадрат</b>?", X0: 2 / Math.PI,
+    st: [["Диагональ квадрата равна диаметру.", "d = 2r,  площадь квадрата = d²/2 = 2r²"], ["Отношение.", "2r² / πr² = 2/π ≈ 0,637"]],
     x: h => montecarlo(h, (cx, cy, R) => { const P = regular(4, R, Math.PI / 4, cx, cy); return { X0: 2 / Math.PI, ...ringOuter(cx, cy, R), inInner: (x, y) => inPoly(x, y, P), drawInner: g => { glow(g, NEON, 8); poly(g, P, NEON); noGlow(g); } }; }) },
-  { q: "Какую часть объёма шара занимает вписанный в него <b>куб</b>?", X0: 2 / (Math.PI * s3), ex: "Диагональ куба a√3 = 2r, отсюда a = 2r/√3. a³ / ((4/3)πr³) = 2/(π√3) ≈ 0,368.",
+  { q: "Какую часть объёма шара занимает вписанный в него <b>куб</b>?", X0: 2 / (Math.PI * s3),
+    st: [["Вершины куба лежат на шаре, поэтому диагональ куба равна диаметру.", "a√3 = 2r   →   a = 2r/√3"], ["Отношение объёмов.", "a³ / ((4/3)πr³) = 2/(π√3) ≈ 0,368"]],
     x: h => slices(h, { X0: 2 / (Math.PI * s3), side: (g, cx, cy, S) => { g.strokeStyle = WHITE; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy, S, 0, 7); g.stroke(); const a = S / s3; glow(g, NEON, 8); g.fillStyle = "rgba(56,189,248,.12)"; g.fillRect(cx - a * Math.SQRT2, cy - a, 2 * a * Math.SQRT2, 2 * a); g.strokeStyle = NEON; g.lineWidth = 2; g.strokeRect(cx - a * Math.SQRT2, cy - a, 2 * a * Math.SQRT2, 2 * a); noGlow(g); },
       cut: t => ({ outer: ["circle", Math.sqrt(Math.max(0, 1 - t * t))], inner: ["square", Math.abs(t) <= 1 / s3 ? 1 / s3 : 0] }) }) },
-  { q: "Какую часть площади круга занимает вписанный правильный <b>шестиугольник</b>?", X0: 3 * s3 / (2 * Math.PI), ex: "Шестиугольник — 6 равносторонних треугольников со стороной r: S = (3√3/2)r². Делим на πr²: ≈ 0,827.",
+  { q: "Какую часть площади круга занимает вписанный правильный <b>шестиугольник</b>?", X0: 3 * s3 / (2 * Math.PI),
+    st: [["Шестиугольник складывается из 6 равносторонних треугольников со стороной r.", "S = 6·(√3/4)r² = (3√3/2)r²"], ["Отношение.", "(3√3/2) / π ≈ 0,827"]],
     x: h => montecarlo(h, (cx, cy, R) => { const P = regular(6, R, 0, cx, cy); return { X0: 3 * s3 / (2 * Math.PI), ...ringOuter(cx, cy, R), inInner: (x, y) => inPoly(x, y, P), drawInner: g => { glow(g, NEON, 8); poly(g, P, NEON); noGlow(g); } }; }) },
-  { q: "Какую часть площади круга занимает вписанный правильный <b>треугольник</b>?", X0: 3 * s3 / (4 * Math.PI), ex: "Сторона r√3, площадь (3√3/4)r². Делим на πr²: ≈ 0,413.",
+  { q: "Какую часть площади круга занимает вписанный правильный <b>треугольник</b>?", X0: 3 * s3 / (4 * Math.PI),
+    st: [["Сторона вписанного треугольника и его площадь.", "a = r√3,   S = (√3/4)a² = (3√3/4)r²"], ["Отношение.", "(3√3/4) / π ≈ 0,413"]],
     x: h => montecarlo(h, (cx, cy, R) => { const P = regular(3, R, Math.PI / 2, cx, cy); return { X0: 3 * s3 / (4 * Math.PI), ...ringOuter(cx, cy, R), inInner: (x, y) => inPoly(x, y, P), drawInner: g => { glow(g, NEON, 8); poly(g, P, NEON); noGlow(g); } }; }) },
-  { q: "Какую часть площади правильного треугольника занимает вписанный в него <b>круг</b>?", X0: Math.PI / (3 * s3), ex: "r = a/(2√3), πr² = πa²/12, площадь треугольника (√3/4)a². Отношение π/(3√3) ≈ 0,605.",
+  { q: "Какую часть площади правильного треугольника занимает вписанный в него <b>круг</b>?", X0: Math.PI / (3 * s3),
+    st: [["Радиус вписанного круга.", "r = a / (2√3)"], ["Площади.", "круг πa²/12     треугольник (√3/4)a²"], ["Отношение.", "π/(3√3) ≈ 0,605"]],
     x: h => montecarlo(h, (cx, cy, R) => { const oy = cy + R * 0.15, P = regular(3, R, Math.PI / 2, cx, oy), r = R / 2; return { X0: Math.PI / (3 * s3), inOuter: (x, y) => inPoly(x, y, P), inInner: (x, y) => Math.hypot(x - cx, y - oy) <= r,
-      drawOuter: g => poly(g, P, WHITE, null, 1.5), drawInner: g => { glow(g, NEON, 8); circ(g, cx, oy, r, NEON); noGlow(g); } }; }) },
+      drawOuter: g => poly(g, P, WHITE, null, 2), drawInner: g => { glow(g, NEON, 8); circ(g, cx, oy, r, NEON); noGlow(g); } }; }) },
 ];
-const ONCE_TASKS = ONCE.map(t => ({ topic: "once", name: "Одноразовая задача", gen: () => ({ text: t.q + " Ответ — число от 0 до 1.", unit: "", X0: t.X0, impossible: x => x <= 0 || x >= 1, explain: t.ex, explore: t.x }) }));
+const ONCE_TASKS = ONCE.map(t => ({ topic: "once", name: "Одноразовая задача", gen: () => ({ text: t.q + " Ответ — число от 0 до 1.", unit: "", X0: t.X0, impossible: x => x <= 0 || x >= 1, steps: t.st, explore: t.x }) }));
+
+// Шаги решения
+function renderSteps(el, steps) {
+  el.innerHTML = "";
+  steps.forEach(([t, f]) => { const li = document.createElement("li"); const p = document.createElement("p"); p.textContent = t; li.appendChild(p);
+    if (f) { const d = document.createElement("div"); d.className = "f"; d.textContent = f; li.appendChild(d); } el.appendChild(li); });
+}
+// Шкала ошибки: логарифмическая, зоны оценок, «вы» и «точно»
+function errScale(el, X, X0, unit) {
+  el.innerHTML = ""; if (!Number.isFinite(X) || X <= 0 || !Number.isFinite(X0)) return;
+  const w = 400, h = 78, M = 0.6, cx = w / 2, sx = v => cx + Math.max(-M, Math.min(M, v)) / M * (w / 2 - 14);
+  const zones = [[0.4, M, "#f87171"], [0.2, 0.4, "#fbbf24"], [0.1, 0.2, "#cbd5e1"], [0, 0.1, "#38bdf8"]];
+  let r = ""; zones.forEach(([a, b, c]) => { r += `<rect x="${sx(-b)}" y="28" width="${sx(-a) - sx(-b)}" height="8" fill="${c}"/><rect x="${sx(a)}" y="28" width="${sx(b) - sx(a)}" height="8" fill="${c}"/>`; });
+  const lx = Math.log(X / X0), px = sx(lx), off = Math.abs(lx) > M, u = unit === "°" ? "°" : "";
+  const d = X0 < 1 ? 3 : X0 < 100 ? 2 : 1;
+  el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Ваш ответ на шкале ошибки">${r}
+    <line x1="${cx}" x2="${cx}" y1="18" y2="46" stroke="${MINT}" stroke-width="2"/>
+    <text x="${cx}" y="62" fill="${MINT}" font-size="12" text-anchor="middle" font-family="Onest, system-ui, sans-serif">точно ${fmt(X0, d)}${u}</text>
+    <circle cx="${px}" cy="32" r="6" fill="#000" stroke="${AMBER}" stroke-width="2.5"/>
+    <text x="${px < 60 ? 2 : px > w - 60 ? w - 2 : px}" y="14" fill="${AMBER}" font-size="12" text-anchor="${px < 60 ? "start" : px > w - 60 ? "end" : "middle"}" font-family="Onest, system-ui, sans-serif">${off ? (lx < 0 ? "← " : "") : ""}вы ${fmt(X, d + 1)}${u}${off && lx > 0 ? " →" : ""}</text>
+    </svg><div class="scale-legend"><span><i style="background:var(--neon)"></i>отлично ±10%</span><span><i style="background:#cbd5e1"></i>хорошо ±20%</span><span><i style="background:var(--amber)"></i>удовл. ±40%</span><span><i style="background:var(--red)"></i>плохо</span></div>`;
+}
 
 const hcv = $("hcv"); let tryT = 0.37, tryDone = false, tryStreak = 0;
 function tryDraw(mark) {
@@ -882,7 +1011,8 @@ function submit(timeUp = false) {
   $("grade").textContent = r.note || GRADES[r.g][0]; $("grade").className = "grade " + r.g;
   $("congrats").textContent = r.g === "excellent" ? "Поздравляем! Ваш глазомер почти точно попал в ответ." : "";
   $("rX0").textContent = r.X0s; $("rX").textContent = r.Xs; $("rAbs").textContent = r.absS; $("rRel").textContent = Number.isFinite(r.err) ? pct(r.err) : "—";
-  $("explain").textContent = S.cur.explain;
+  renderSteps($("explain"), S.cur.steps);
+  if (S.def.type !== "point") errScale($("scale"), r.X, S.cur.X0, S.cur.unit); else $("scale").innerHTML = "";
   if (S.cur.explore) S.cur.explore($("xHost"));
   $("nextBtn").textContent = S.i + 1 < S.queue.length ? "Дальше" : "Итог";
   $("feedback").hidden = false; $("nextBtn").focus({ preventScroll: true });
@@ -919,8 +1049,8 @@ function showFinal(f, withReview) {
     const li = document.createElement("li");
     li.innerHTML = `<details><summary><span class="n">${i + 1}</span><span class="t">${r.name}<small>X₀ ${r.X0s} · ваш ${r.Xs}</small></span>
       <span class="e">${Number.isFinite(r.err) ? pct(r.err) : "—"}</span><span class="g ${r.g}">${GRADES[r.g][2]} ${r.note || GRADES[r.g][0]}</span></summary>
-      <div class="body"><p></p><div class="xh"></div></div></details>`;
-    li.querySelector("p").textContent = `${r.text} — ${r.cur.explain}`;
+      <div class="body"><p></p><ol class="steps"></ol><div class="xh"></div></div></details>`;
+    li.querySelector("p").textContent = r.text; renderSteps(li.querySelector(".steps"), r.cur.steps);
     const det = li.querySelector("details");
     det.addEventListener("toggle", () => { if (det.open && r.cur.explore && !det.dataset.done) { det.dataset.done = 1; r.cur.explore(li.querySelector(".xh")); } });
     review.appendChild(li);
@@ -958,7 +1088,7 @@ function renderHome() {
   const pts = last.map((r, i) => `${xs(i)},${ys(r.pts / r.max)}`).join(" ");
   sp.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="График результатов последних попыток">
     <line x1="10" x2="${w - 10}" y1="${ys(.8)}" y2="${ys(.8)}" stroke="${DIM}" stroke-dasharray="4 6"/>
-    <text x="${w - 10}" y="${ys(.8) - 6}" fill="${MUTED}" font-size="12" text-anchor="end" font-family="Onest">80% — «отлично»</text>
+    <text x="${w - 10}" y="${ys(.8) - 6}" fill="${MUTED}" font-size="12" text-anchor="end" font-family="Onest, system-ui, sans-serif">80% — «отлично»</text>
     <polyline points="${pts}" fill="none" stroke="${NEON}" stroke-width="2" style="filter:drop-shadow(0 0 4px ${NEON})"/>
     ${last.map((r, i) => `<circle cx="${xs(i)}" cy="${ys(r.pts / r.max)}" r="3.5" fill="#000" stroke="${NEON}" stroke-width="2"/>`).join("")}</svg>`;
 }
