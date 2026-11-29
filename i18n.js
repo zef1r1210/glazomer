@@ -87,6 +87,8 @@ const STR = {
   chartAria: ["График результатов последних попыток", "Акыркы аракеттердин графиги", "Chart of recent results"], chartLine: ["80% — «отлично»", "80% — «эң жакшы»", "80% — “excellent”"],
   skip: ["Пропустить ✕", "Өткөрүп жиберүү ✕", "Skip ✕"], introHint: ["Нажмите на картинку справа — дальше, слева — назад", "Сүрөттүн оң жагын бассаңыз — алдыга, сол жагын — артка", "Tap the right side of the picture to go forward, the left to go back"],
   tryNow: ["Попробовать", "Байкап көрүү", "Try it"],
+  authorName: ["Павел Сергеевич Панков", "Павел Сергеевич Панков", "Pavel S. Pankov"],
+  authorRole: ["математик, автор метода «интеллектуальный глазомер»", "математик, «интеллектуалдык көз өлчөм» ыкмасынын автору", "mathematician, author of the “intellectual eye measurer” method"],
   aboutH: ["О методе", "Ыкма жөнүндө", "About the method"], introAgain: ["Смотреть интро · 30 с", "Интрону көрүү · 30 с", "Watch intro · 30 s"],
   footer: ["Метод и задачи: П. С. Панков, «Independent Learning for Open Society», Фонд «Сорос-Кыргызстан», 1996. Программа: Изабелла Жусупова.", "Ыкма жана маселелер: П. С. Панков, «Independent Learning for Open Society», «Сорос-Кыргызстан» фонду, 1996. Программа: Изабелла Жусупова.", "Method and problems: P. S. Pankov, “Independent Learning for Open Society”, Soros Foundation Kyrgyzstan, 1996. Program: Izabella Zhusupova."],
   themeAria: ["Сменить тему", "Теманы алмаштыруу", "Switch theme"], langAria: ["Язык", "Тил", "Language"],

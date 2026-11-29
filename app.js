@@ -328,7 +328,9 @@ const INTRO = [
         g.fillStyle = DIM; g.fillRect(x0 + 30, y0 + 130 + i * 14, lw * 1.35, 3); }
       g.globalAlpha = 1;
       const b = seg(t, .55, .8); g.globalAlpha = b;
-      txt(g, "1996", 95, 190, { size: 54, c: NEON, w: 300 }); txt(g, L("Бишкек", "Бишкек", "Bishkek"), 95, 230, { size: 25 });
+      if (PHOTO.ok) { g.save(); g.beginPath(); g.arc(95, 120, 62, 0, 7); g.clip(); const s = Math.max(124 / PHOTO.img.naturalWidth, 124 / PHOTO.img.naturalHeight); g.drawImage(PHOTO.img, 95 - PHOTO.img.naturalWidth * s / 2, 120 - PHOTO.img.naturalHeight * s / 2, PHOTO.img.naturalWidth * s, PHOTO.img.naturalHeight * s); g.restore(); g.strokeStyle = NEON; g.lineWidth = 2; g.beginPath(); g.arc(95, 120, 62, 0, 7); g.stroke();
+        txt(g, L("П. С. Панков", "П. С. Панков", "P. S. Pankov"), 95, 212, { size: 20, c: WHITE }); txt(g, "1996", 95, 262, { size: 40, c: NEON, w: 300 }); }
+      else { txt(g, "1996", 95, 190, { size: 54, c: NEON, w: 300 }); txt(g, L("Бишкек", "Бишкек", "Bishkek"), 95, 230, { size: 25 }); }
       txt(g, L("Сорос-", "Сорос-", "Soros"), 590, 180, { size: 25 }); txt(g, L("Кыргызстан", "Кыргызстан", "Kyrgyzstan"), 590, 214, { size: 25 });
       g.globalAlpha = 1;
     } },
@@ -431,7 +433,16 @@ $("introAgain").onclick = introOpen;
 $("introBtn").onclick = introOpen;
 document.addEventListener("keydown", e => { if ($("intro").hidden) return; if (e.key === "Escape") introClose(); if (e.key === "ArrowRight") introGo(IntroP.i + 1); if (e.key === "ArrowLeft") introGo(IntroP.i - 1); });
 let introSeen = false; try { introSeen = !!localStorage.getItem("glazomer-intro-seen"); } catch (e) {}
-if (!introSeen) introOpen();
+// первый заход: сначала язык, потом интро на этом языке
+const langChosen = !!store.get("glazomer-lang");
+document.querySelectorAll("#langPick button").forEach(b => b.onclick = () => { $("langPick").hidden = true; document.body.style.overflow = ""; setLang(b.dataset.lang); if (!introSeen) introOpen(); });
+if (!langChosen) { $("langPick").hidden = false; document.body.style.overflow = "hidden"; document.querySelector(`#langPick button[data-lang=${LANG}]`)?.focus(); }
+else if (!introSeen) introOpen();
+
+/* ---------- фото автора (файл pankov.jpg; если его нет — сайт работает без фото) ---------- */
+const PHOTO = { img: new Image(), ok: false };
+PHOTO.img.onload = () => { PHOTO.ok = true; $("authorFig").hidden = false; };
+PHOTO.img.src = "pankov.jpg";
 
 /* ---------- старт ---------- */
 setTheme(store.get("glazomer-theme") || "dark");

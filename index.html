@@ -6,6 +6,11 @@
 <title>Интеллектуальный глазомер в математике</title>
 <meta name="description" content="Представьте ответ, не считая. Тренажёр, задача дня и соревнование по методу П. С. Панкова. Русский, кыргызча, English.">
 <meta name="color-scheme" content="dark light">
+<meta property="og:title" content="Интеллектуальный глазомер в математике">
+<meta property="og:description" content="Представьте ответ, не считая. Метод П. С. Панкова. Русский · Кыргызча · English">
+<meta property="og:image" content="https://zef1r1210.github.io/glazomer/og.png">
+<meta property="og:url" content="https://zef1r1210.github.io/glazomer/">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -13,6 +18,18 @@
 <!-- Интеллектуальный глазомер в математике — v5. Метод: П. С. Панков, «Independent Learning for Open Society», 1996. -->
 </head>
 <body>
+<div class="langpick" id="langPick" hidden role="dialog" aria-label="Language">
+  <div class="lp-in">
+    <div class="logo">ГЛАЗОМЕР<span>.</span></div>
+    <p class="lp-q">Выберите язык · Тилди тандаңыз · Choose a language</p>
+    <div class="lp-btns">
+      <button data-lang="ru"><b>Русский</b><span>Начать</span></button>
+      <button data-lang="ky"><b>Кыргызча</b><span>Баштоо</span></button>
+      <button data-lang="en"><b>English</b><span>Start</span></button>
+    </div>
+    <p class="note">Язык можно поменять в любой момент вверху справа · Тилди каалаган убакта жогору оң жактан алмаштырсаңыз болот · You can switch any time, top right</p>
+  </div>
+</div>
 <div class="intro" id="intro" hidden role="dialog" aria-label="Intro">
   <div class="intro-in">
     <div class="intro-bars" id="introBars"></div>
@@ -51,6 +68,7 @@
     </div>
     <section class="about" id="about" aria-labelledby="aboutH">
       <div class="row" style="justify-content:space-between;align-items:baseline"><h2 id="aboutH" data-i="aboutH"></h2><button class="link" id="introAgain" data-i="introAgain"></button></div>
+      <figure class="author" id="authorFig" hidden><img src="pankov.jpg" alt="" width="96" height="96"><figcaption><b data-i="authorName"></b><span data-i="authorRole"></span></figcaption></figure>
       <div id="aboutBody"></div>
     </section>
     <section style="margin-top:44px">
