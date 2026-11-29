@@ -415,3 +415,174 @@ const ART = () => ({
   cubic: L("Пример 16 — «послеформульное» решение уравнений: x³ + x = 20, ответ около 2,6. Автор замечает, что «отличники» пытаются свести его к квадратному уравнению — напрасно.", "16-мисал — теңдемелерди «формуладан кийинки» чыгаруу: x³ + x = 20, жообу болжол менен 2,6. Автор «отличниктер» аны квадрат теңдемеге келтирүүгө аракет кылышат — бекер деп белгилейт.", "Example 16 — “post-formula” solving of equations: x³ + x = 20, answer about 2.6. The author notes that “top” students try to reduce it to a quadratic — in vain."),
   average: L("Пример 23 (раздел «Статистика»). Числа подобраны так, чтобы среднее было далеко от середины между наименьшим и наибольшим. Ответ меньше наименьшего или больше наибольшего — «невозможный», оценка «плохо».", "23-мисал («Статистика» бөлүмү). Сандар орточо эң кичине менен эң чоңдун ортосунан алыс болгудай тандалган. Эң кичинеден аз же эң чоңдон көп жооп — «мүмкүн эмес», баа «начар».", "Example 23 (Statistics). The numbers are chosen so the average is far from the middle between the smallest and largest. An answer below the smallest or above the largest is “impossible” and marked “poor”."),
 });
+
+/* =========================================================
+   v6: новые задачи из статьи — пример 9 (ломаная), 19 (парабола), 24 (стандартное отклонение), 27 (камень)
+   ========================================================= */
+RANDOM_TASKS.broken = { topic: "phys", name: () => L("Длина ломаной", "Сынык сызыктын узундугу", "Length of a broken line"), gen() {
+  const n = rint(2, 4), unit = rint(50, 80), pts = [[rnd(70, 140), rnd(60, 260)]];
+  for (let i = 0; i < n; i++) { let p, tries = 0; do { const a = rnd(0, 2 * Math.PI), l = rnd(70, 190); p = [pts[i][0] + l * Math.cos(a), pts[i][1] + l * Math.sin(a)]; } while ((p[0] < 40 || p[0] > 640 || p[1] < 70 || p[1] > 300) && ++tries < 60); pts.push(p); }
+  const segs = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])), total = segs.reduce((s, v) => s + v, 0), X0 = total / unit;
+  const base = g => { g.strokeStyle = WHITE; g.lineWidth = 3; g.beginPath(); g.moveTo(30, 34); g.lineTo(30 + unit, 34); g.stroke(); [30, 30 + unit].forEach(x => { g.beginPath(); g.moveTo(x, 26); g.lineTo(x, 42); g.stroke(); }); txt(g, "= 1", 42 + unit, 42, { size: 24, c: WHITE, align: "left" });
+    glow(g, NEON, 10); g.strokeStyle = NEON; g.lineWidth = 3; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); noGlow(g); pts.forEach(p => dot(g, p[0], p[1], 4, NEON, 6)); };
+  return { text: L(`Во сколько раз ломаная из ${n} звеньев длиннее отрезка-единицы?`, `${n} звенолуу сынык сызык бирдик кесиндиден канча эсе узун?`, `How many times longer than the unit segment is this ${n}-segment broken line?`), unit: UNIT_TIMES(), h: 320,
+    draw: g => base(g), X0, impossible: x => x <= 0, term: L("длину ломаной", "сынык сызыктын узундугун", "the length of the broken line"),
+    art: L("Пример 9 статьи — длина ломаной из 2–4 звеньев. В статье это один из шагов от обычного глазомера (длина отрезка, пример 7) к интеллектуальному.", "Макаланын 9-мисалы — 2–4 звенолуу сынык сызыктын узундугу. Макалада бул кадимки көз өлчөмдөн (кесиндинин узундугу, 7-мисал) интеллектуалдыкка карай кадамдардын бири.", "Example 9 of the article — the length of a broken line of 2–4 segments, one of the steps from the ordinary eye measurer (segment length, Example 7) to the intellectual one."),
+    steps: [[L("Длина ломаной — сумма длин её звеньев.", "Сынык сызыктын узундугу — звенолорунун узундуктарынын суммасы.", "A broken line's length is the sum of its segments."), segs.map(s => fmt(s / unit, 2)).join(" + ") + " = " + fmt(X0, 2)],
+      [L("Приём: мысленно «распрямите» ломаную и приложите единицу несколько раз.", "Ыкма: сынык сызыкты ойдо «түздөп», бирдикти бир нече жолу коюп көрүңүз.", "Trick: mentally “straighten” the line and lay the unit along it several times."), null]],
+    explore(host) {
+      const x = explorerShell(host, L("Двигайте ползунок — ломаная распрямляется в отрезок, а снизу появляется линейка из единиц.", "Сыдырманы жылдырыңыз — сынык сызык түз кесиндиге айланат, төмөндө бирдиктерден турган сызгыч пайда болот.", "Move the slider — the broken line straightens out, and a ruler of units appears below."));
+      let k = 0, sl; const sc = Math.min(1, 600 / total);
+      const draw = () => { const g = prep(x.el, 340); const y0 = 300, sx = 30;
+        // распрямление: каждое звено поворачивается к горизонтали и встаёт в ряд
+        let cur = [pts[0][0] * (1 - k) + sx * k, pts[0][1] * (1 - k) + y0 * k], P = [cur.slice()];
+        segs.forEach((l, i) => { const a0 = Math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0]), a = a0 * (1 - k), s = l * (1 - k + k * sc); cur = [cur[0] + s * Math.cos(a), cur[1] + s * Math.sin(a)]; P.push(cur.slice()); });
+        g.strokeStyle = WHITE; g.lineWidth = 3; g.beginPath(); g.moveTo(30, 34); g.lineTo(30 + unit, 34); g.stroke(); txt(g, "= 1", 42 + unit, 42, { size: 24, c: WHITE, align: "left" });
+        P.forEach((p, i) => { if (!i) return; g.strokeStyle = i % 2 ? NEON : MINT; g.lineWidth = 4; g.beginPath(); g.moveTo(...P[i - 1]); g.lineTo(...p); g.stroke(); });
+        if (k > .95) { for (let i = 0; i * unit <= total + 1; i++) { const xx = sx + i * unit * sc; g.strokeStyle = AMBER; g.lineWidth = 2; g.beginPath(); g.moveTo(xx, y0 + 8); g.lineTo(xx, y0 + 22); g.stroke(); txt(g, i, xx, y0 + 40, { size: 18, c: AMBER }); } }
+        x.cap.innerHTML = k > .95 ? L(`Длина = <b>${fmt(X0, 2)}</b> единицы.`, `Узундугу = <b>${fmt(X0, 2)}</b> бирдик.`, `Length = <b>${fmt(X0, 2)}</b> units.`) : L("Сдвиньте ползунок вправо.", "Сыдырманы оңго жылдырыңыз.", "Move the slider to the right.");
+      };
+      sl = slider(x.sl, L("Распрямить", "Түздөө", "Straighten"), 0, 1, 0.01, 0, v => Math.round(v * 100) + "%", v => { k = v; draw(); });
+      draw(); return { focus(i) { k = i === 0 ? 1 : .5; sl.value = k; sl.dispatchEvent(new Event("input")); } };
+    } };
+}};
+
+RANDOM_TASKS.stdev = { topic: "phys", name: () => L("Стандартное отклонение", "Стандарттык четтөө", "Standard deviation"), extraTime: 10, gen() {
+  const m0 = rint(30, 70), s0 = rnd(4, 18), arr = Array.from({ length: 12 }, () => Math.max(1, Math.round(m0 + s0 * (rand() + rand() + rand() - 1.5) * 1.4)));
+  const mean = arr.reduce((s, v) => s + v, 0) / arr.length, X0 = Math.sqrt(arr.reduce((s, v) => s + (v - mean) ** 2, 0) / arr.length);
+  return { text: L("Каково стандартное отклонение этих 12 чисел от их среднего?", "Бул 12 сандын орточосунан стандарттык четтөөсү канча?", "What is the standard deviation of these 12 numbers from their mean?"), numbers: arr.join(" "), unit: "",
+    X0, impossible: x => x <= 0 || x > (Math.max(...arr) - Math.min(...arr)), th: [0.2, 0.35, 0.5], term: L("стандартное отклонение", "стандарттык четтөөнү", "the standard deviation"),
+    art: L("Пример 24 статьи. Автор пишет, что для глазомера эта задача трудная, поэтому граница «отлично» может быть 20% — здесь так и сделано.", "Макаланын 24-мисалы. Автор бул маселе көз өлчөм үчүн оор экенин, ошондуктан «эң жакшы» чеги 20% болушу мүмкүн экенин жазат — бул жерде ушундай жасалган.", "Example 24 of the article. The author says this is hard for the eye measurer, so the “excellent” boundary may be 20% — as done here."),
+    steps: [[L("Сначала среднее.", "Адегенде орточо.", "First, the mean."), `x̄ = ${fmt(mean, 1)}`],
+      [L("Стандартное отклонение — «типичное» расстояние чисел от среднего. Примерно две трети чисел лежат в полосе x̄ ± σ.", "Стандарттык четтөө — сандардын орточодон «адаттагы» аралыгы. Сандардын болжол менен үчтөн экиси x̄ ± σ тилкесинде жатат.", "The standard deviation is the “typical” distance of numbers from the mean. About two thirds of them lie within x̄ ± σ."), "σ = √( Σ(xᵢ − x̄)² ÷ n )"],
+      [L("Считаем точно.", "Так эсептейбиз.", "Compute exactly."), `σ ≈ ${fmt(X0, 2)}`]],
+    explore(host) {
+      const x = explorerShell(host, L("Перетаскивайте числа. Голубая полоса — среднее ± σ: чем сильнее разброс, тем она шире.", "Сандарды сүйрөңүз. Көк тилке — орточо ± σ: чачырандылык канча чоң болсо, ал ошончо кеңири.", "Drag the numbers. The blue band is mean ± σ: the bigger the spread, the wider it gets."));
+      const A = arr.slice(), lo = Math.max(0, Math.min(...arr) - 20), hi = Math.max(...arr) + 20, Lx = 40, R = 640, X = v => Lx + (v - lo) / (hi - lo) * (R - Lx), V = px => Math.round(lo + (px - Lx) / (R - Lx) * (hi - lo));
+      const layout = () => { const bins = {}; return A.map((v, i) => { const b = Math.round(X(v) / 16); bins[b] = (bins[b] || 0) + 1; return { i, x: X(v), y: 180 - (bins[b] - 1) * 16 }; }); };
+      const draw = () => { const g = prep(x.el, 270), m = A.reduce((s, v) => s + v, 0) / A.length, sd = Math.sqrt(A.reduce((s, v) => s + (v - m) ** 2, 0) / A.length);
+        g.fillStyle = tint(.14); g.fillRect(X(m - sd), 40, X(m + sd) - X(m - sd), 160); g.strokeStyle = NEON; g.lineWidth = 1; g.strokeRect(X(m - sd), 40, X(m + sd) - X(m - sd), 160);
+        g.strokeStyle = WHITE; g.lineWidth = 2; g.beginPath(); g.moveTo(Lx, 196); g.lineTo(R, 196); g.stroke();
+        g.strokeStyle = AMBER; g.lineWidth = 2.5; g.beginPath(); g.moveTo(X(m), 30); g.lineTo(X(m), 200); g.stroke(); txt(g, "x̄", X(m), 24, { c: AMBER, size: 22 });
+        txt(g, "σ", (X(m) + X(m + sd)) / 2, 230, { c: NEON, size: 22 }); txt(g, "σ", (X(m) + X(m - sd)) / 2, 230, { c: NEON, size: 22 });
+        layout().forEach(d => dot(g, d.x, d.y, 6, WHITE, 6));
+        x.cap.innerHTML = `x̄ = <b>${fmt(m, 1)}</b> · σ = <b>${fmt(sd, 2)}</b>`;
+      };
+      draggable(x.el, () => layout().map(d => ({ x: d.x, y: d.y, id: d.i })), (i, mx) => { A[i] = V(mx); draw(); });
+      draw(); return { focus() { draw(); } };
+    } };
+}};
+
+RANDOM_TASKS.stone = { topic: "phys", name: () => L("Камень вверх", "Жогору ыргытылган таш", "Stone thrown up"), gen() {
+  const v = rint(5, 30), g0 = 9.8, X0 = v * v / (2 * g0);
+  return { text: L(`Камень бросили вертикально вверх со скоростью <b>${v} м/с</b>. На какую высоту он поднимется? (Сопротивлением воздуха пренебречь.)`, `Ташты <b>${v} м/с</b> ылдамдык менен тик жогору ыргытышты. Ал кандай бийиктикке көтөрүлөт? (Абанын каршылыгын эске албайбыз.)`, `A stone is thrown straight up at <b>${v} m/s</b>. How high will it rise? (Ignore air resistance.)`), unit: L("м", "м", "m"),
+    X0, impossible: x => x <= 0, term: L("высоту подъёма", "көтөрүлүү бийиктигин", "the height reached"),
+    art: L("Пример 27 статьи (раздел «Физика») — правила равноускоренного движения: «Камень бросили вверх со скоростью 10 м/с. На какую высоту он поднимется?»", "Макаланын 27-мисалы («Физика» бөлүмү) — бирдей ылдамдануучу кыймылдын эрежелери: «Ташты 10 м/с ылдамдык менен жогору ыргытышты. Ал кандай бийиктикке көтөрүлөт?»", "Example 27 of the article (Physics) — rules of accelerated motion: “A stone is thrown upward at 10 m/s. What height will it reach?”"),
+    steps: [[L("Каждую секунду скорость падает примерно на 10 м/с (g ≈ 9,8).", "Ар бир секундада ылдамдык болжол менен 10 м/с азаят (g ≈ 9,8).", "Every second the speed drops by about 10 m/s (g ≈ 9.8)."), `t = v / g = ${v} / 9,8 ≈ ${fmt(v / g0, 2)} ${L("с", "с", "s")}`],
+      [L("Средняя скорость на подъёме — половина начальной.", "Көтөрүлүүдөгү орточо ылдамдык — баштапкынын жарымы.", "The average speed on the way up is half the initial speed."), `h = (v/2) · t = v² / (2g)`],
+      [L("Подставляем.", "Ордуна коебуз.", "Substitute."), `h = ${v}² / 19,6 ≈ ${fmt(X0, 1)} ${L("м", "м", "m")}`],
+      [L("Заметьте: вдвое быстрее — в четыре раза выше.", "Байкаңыз: эки эсе тез — төрт эсе бийик.", "Note: twice as fast — four times as high."), null]],
+    explore(host) {
+      const x = explorerShell(host, L("Меняйте начальную скорость и смотрите, как растёт высота — пропорционально квадрату скорости.", "Баштапкы ылдамдыкты өзгөртүп, бийиктик кантип өсөрүн көрүңүз — ылдамдыктын квадратына пропорционалдуу.", "Change the initial speed and watch the height grow — in proportion to the speed squared."));
+      let vv = v, tt = 1, anim = 0;
+      const draw = () => { const g = prep(x.el, 320), B = 290, top = 30, Hm = 50, Y = h => B - h / Hm * (B - top), hmax = vv * vv / 19.6;
+        for (let h = 0; h <= Hm; h += 10) { g.strokeStyle = tint(.1); g.lineWidth = 1; g.beginPath(); g.moveTo(60, Y(h)); g.lineTo(640, Y(h)); g.stroke(); txt(g, h + L(" м", " м", " m"), 54, Y(h) + 6, { size: 16, align: "right" }); }
+        // траектория (смещаем по x для наглядности)
+        g.setLineDash([4, 6]); g.strokeStyle = tint(.5); g.lineWidth = 1.5; g.beginPath(); for (let s = 0; s <= 1; s += .02) { const T = 2 * vv / 9.8 * s, h = vv * T - 4.9 * T * T; s ? g.lineTo(120 + s * 480, Y(Math.min(Hm, h))) : g.moveTo(120, Y(0)); } g.stroke(); g.setLineDash([]);
+        const T = 2 * vv / 9.8 * tt / 2, h = vv * T - 4.9 * T * T; dot(g, 120 + tt / 2 * 480, Y(Math.min(Hm, h)), 10, WHITE, 16);
+        g.strokeStyle = AMBER; g.lineWidth = 2; g.beginPath(); g.moveTo(60, Y(Math.min(Hm, hmax))); g.lineTo(640, Y(Math.min(Hm, hmax))); g.stroke();
+        txt(g, `h = ${fmt(hmax, 1)}${L(" м", " м", " m")}`, 636, Y(Math.min(Hm, hmax)) - 8, { size: 22, c: AMBER, align: "right", w: 500 });
+        x.cap.innerHTML = `v = ${vv} ${L("м/с", "м/с", "m/s")} → h = v²/2g = <b>${fmt(hmax, 1)}</b>`;
+      };
+      const play = () => { cancelAnimationFrame(anim); const t0 = performance.now(); const step = now => { tt = Math.min(1, (now - t0) / 1400); draw(); if (tt < 1 && !reduced && x.el.isConnected) anim = requestAnimationFrame(step); }; if (reduced) { tt = 1; draw(); } else anim = requestAnimationFrame(step); };
+      slider(x.sl, L("Скорость", "Ылдамдык", "Speed"), 2, 31, 1, vv, val => val + L(" м/с", " м/с", " m/s"), val => { vv = val; tt = 1; draw(); });
+      const b = document.createElement("button"); b.className = "btn sm"; b.textContent = L("Бросить", "Ыргытуу", "Throw"); b.onclick = play; x.sl.appendChild(b);
+      draw(); return { focus(i) { if (i === 0) play(); else { tt = 1; draw(); } } };
+    } };
+}};
+
+RANDOM_TASKS.parabola = { topic: "phys", type: "point", name: () => L("Вершина параболы", "Параболанын чокусу", "Vertex of a parabola"), gen() {
+  const H = 340, hx = rnd(180, 500), up = rand() < .5, ky = up ? rnd(240, 300) : rnd(50, 110), a = (up ? -1 : 1) * rnd(0.004, 0.012);
+  const f = x => ky + a * (x - hx) ** 2, xs = [], cand = shuffle([rnd(40, hx - 60), rnd(hx + 50, 640), rnd(40, 640)]);
+  cand.forEach(x => { if (f(x) > 15 && f(x) < H - 15 && xs.every(o => Math.abs(o - x) > 60)) xs.push(x); });
+  while (xs.length < 3) { const x = rnd(40, 640); if (f(x) > 15 && f(x) < H - 15 && xs.every(o => Math.abs(o - x) > 50)) xs.push(x); }
+  const P = xs.map(x => [x, f(x)]);
+  const vertex = Q => { // парабола с вертикальной осью через 3 точки
+    const [[x1, y1], [x2, y2], [x3, y3]] = Q, d = (x1 - x2) * (x1 - x3) * (x2 - x3); if (!d) return null;
+    const A = (x3 * (y2 - y1) + x2 * (y1 - y3) + x1 * (y3 - y2)) / d, B = (x3 * x3 * (y1 - y2) + x2 * x2 * (y3 - y1) + x1 * x1 * (y2 - y3)) / d, C = (x2 * x3 * (x2 - x3) * y1 + x3 * x1 * (x3 - x1) * y2 + x1 * x2 * (x1 - x2) * y3) / d;
+    if (Math.abs(A) < 1e-9) return null; const vx = -B / (2 * A); return { A, B, C, v: [vx, A * vx * vx + B * vx + C] }; };
+  return { text: L("Даны три точки параболы с вертикальной осью. Нажмите туда, где её <b>вершина</b>.", "Вертикалдуу огу бар параболанын үч чекити берилген. Анын <b>чокусу</b> турган жерди басыңыз.", "Three points of a parabola with a vertical axis are given. Tap where its <b>vertex</b> is."), h: H,
+    draw(g, mark, show) { if (show) { glow(g, MINT, 8); g.strokeStyle = MINT; g.lineWidth = 2; g.beginPath(); for (let x = 0; x <= W; x += 4) { const y = f(x); x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); noGlow(g); dot(g, hx, ky, 7, MINT); txt(g, t("exactW"), hx, ky + (up ? -18 : 34), { c: MINT, size: 22 }); }
+      P.forEach(p => dot(g, p[0], p[1], 7, WHITE, 12)); if (mark) cross(g, mark[0], mark[1], AMBER); },
+    X0: [hx, ky], term: L("вершину параболы", "параболанын чокусун", "the vertex of the parabola"),
+    art: L("Пример 19 статьи — форма параболы: по трём точкам показать вершину. Ответ — точка, поэтому оценка по расстоянию до правильной.", "Макаланын 19-мисалы — параболанын формасы: үч чекит боюнча чокусун көрсөтүү. Жооп — чекит, ошондуктан баа туура чекитке чейинки аралык боюнча.", "Example 19 of the article — the shape of a parabola: show the vertex from three points. The answer is a point, so it's marked by distance."),
+    steps: [[L("Ось параболы вертикальная, поэтому парабола симметрична относительно вертикальной линии через вершину.", "Параболанын огу вертикалдуу, ошондуктан ал чоку аркылуу өткөн вертикалдуу сызыкка карата симметриялуу.", "The axis is vertical, so the parabola is symmetric about the vertical line through the vertex."), null],
+      [L("Две точки на одной высоте лежат симметрично — вершина ровно посередине между ними по горизонтали.", "Бир бийиктиктеги эки чекит симметриялуу жатат — чоку горизонталь боюнча так алардын ортосунда.", "Two points at the same height are symmetric — the vertex is exactly midway between them horizontally."), "x_верш = (x₁ + x₂) / 2"],
+      [L("Точно: через три точки проходит ровно одна такая парабола y = ax² + bx + c; вершина при x = −b/(2a).", "Так: үч чекит аркылуу мындай бир гана парабола y = ax² + bx + c өтөт; чокусу x = −b/(2a) болгондо.", "Exactly: exactly one parabola y = ax² + bx + c passes through three points; its vertex is at x = −b/(2a)."), "x = −b / (2a)"]],
+    explore(host) {
+      const x = explorerShell(host, L("Двигайте три точки — парабола проходит через них, а вершина находится сама. Пунктир — ось симметрии.", "Үч чекитти жылдырыңыз — парабола алар аркылуу өтөт, чокусу өзү табылат. Пунктир — симметрия огу.", "Move the three points — the parabola passes through them and the vertex is found. Dashed: the axis of symmetry."));
+      const Q = P.map(p => p.slice()); let focus = -1;
+      const draw = () => { const g = prep(x.el, H), r = vertex(Q);
+        if (r) { const fy = xx => r.A * xx * xx + r.B * xx + r.C; glow(g, NEON, 8); g.strokeStyle = NEON; g.lineWidth = 2.5; g.beginPath(); let started = false; for (let xx = 0; xx <= W; xx += 3) { const y = fy(xx); if (y < -50 || y > H + 50) { started = false; continue; } started ? g.lineTo(xx, y) : g.moveTo(xx, y); started = true; } g.stroke(); noGlow(g);
+          g.setLineDash([5, 6]); g.strokeStyle = focus >= 0 ? AMBER : MUTED; g.lineWidth = 1.5; g.beginPath(); g.moveTo(r.v[0], 0); g.lineTo(r.v[0], H); g.stroke(); g.setLineDash([]);
+          if (focus === 1) { const y = Q[0][1], disc = r.B * r.B - 4 * r.A * (r.C - y); if (disc >= 0) { const x2 = (-r.B + Math.sqrt(disc)) / (2 * r.A), x1 = (-r.B - Math.sqrt(disc)) / (2 * r.A); g.strokeStyle = AMBER; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x1, y); g.lineTo(x2, y); g.stroke(); dot(g, x1, y, 5, AMBER); dot(g, x2, y, 5, AMBER); } }
+          dot(g, r.v[0], r.v[1], 9, MINT, 14); }
+        Q.forEach(p => dot(g, p[0], p[1], 10, WHITE, 12));
+        x.cap.innerHTML = r ? L(`Вершина: (<b>${Math.round(r.v[0])}</b>; <b>${Math.round(r.v[1])}</b>)`, `Чокусу: (<b>${Math.round(r.v[0])}</b>; <b>${Math.round(r.v[1])}</b>)`, `Vertex: (<b>${Math.round(r.v[0])}</b>; <b>${Math.round(r.v[1])}</b>)`) : "—";
+      };
+      draggable(x.el, () => Q.map((p, i) => ({ x: p[0], y: p[1], id: i })), (i, mx, my) => { Q[i] = [Math.max(10, Math.min(W - 10, mx)), Math.max(10, Math.min(H - 10, my))]; draw(); });
+      draw(); return { focus(i) { focus = i; draw(); } };
+    } };
+}};
+
+/* ---------- примеры перед первой задачей вида (статья: «демонстрировать примеры» лучше, чем объяснять текстом) ---------- */
+const EX = {
+  segment: { h: 120, text: () => L("Так выглядят ¼, ½ и ¾ отрезка.", "Кесиндинин ¼, ½ жана ¾ бөлүгү мындай көрүнөт.", "This is what ¼, ½ and ¾ of the segment look like."),
+    draw(g) { const X = v => SEG.L + v * (SEG.R - SEG.L), y = 60; g.strokeStyle = NEON; g.lineWidth = 2; g.beginPath(); g.moveTo(SEG.L, y); g.lineTo(SEG.R, y); g.stroke(); [[0, "0"], [.25, "0,25"], [.5, "0,5"], [.75, "0,75"], [1, "1"]].forEach(([v, s]) => { g.beginPath(); g.moveTo(X(v), y - 10); g.lineTo(X(v), y + 10); g.stroke(); txt(g, LANG === "en" ? s.replace(",", ".") : s, X(v), y + 40, { size: 22, c: WHITE }); }); } },
+  angle: { h: 170, text: () => L("Образцы из статьи: угол 10° и угол 90°.", "Макаладагы үлгүлөр: 10° жана 90° бурч.", "Samples from the article: a 10° angle and a 90° angle."),
+    draw(g) { [[170, 10], [480, 90]].forEach(([cx, d]) => { const r = d * Math.PI / 180, y = 140, Lr = 120; g.strokeStyle = NEON; g.lineWidth = 2.5; g.beginPath(); g.moveTo(cx + Lr, y); g.lineTo(cx, y); g.lineTo(cx + Lr * Math.cos(r), y - Lr * Math.sin(r)); g.stroke(); g.strokeStyle = MUTED; g.lineWidth = 1; g.beginPath(); g.arc(cx, y, 34, -r, 0); g.stroke(); txt(g, d + "°", cx + 150, y - 20, { size: 26, c: WHITE }); }); } },
+  area: { h: 150, text: () => L("Здесь в фигуру помещается ровно 6 прямоугольников — ответ 6.", "Бул жерде фигурага так 6 тик бурчтук батат — жооп 6.", "Exactly 6 rectangles fit here — the answer is 6."),
+    draw(g) { const rw = 46, rh = 30; g.strokeStyle = WHITE; g.lineWidth = 1.5; g.strokeRect(36, 36, rw, rh); txt(g, "= 1", 92, 58, { size: 22, c: WHITE, align: "left" }); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { g.fillStyle = tint(.25); g.fillRect(300 + i * rw, 40 + j * rh, rw - 2, rh - 2); } g.strokeStyle = NEON; g.lineWidth = 2.5; g.strokeRect(300, 40, 3 * rw - 2, 2 * rh - 2); txt(g, "= 6", 300 + 3 * rw + 14, 80, { size: 26, c: NEON, align: "left" }); } },
+  mass: { h: 160, text: () => L("Центр двух точек — посередине; трёх — в точке пересечения медиан треугольника.", "Эки чекиттин борбору — ортосунда; үчөөнүкү — үч бурчтуктун медианаларынын кесилишинде.", "The centre of two points is the midpoint; of three — where the triangle's medians meet."),
+    draw(g) { const A = [[60, 120], [260, 50]]; A.forEach(p => dot(g, p[0], p[1], 6, WHITE)); dot(g, 160, 85, 7, MINT); const B = [[400, 130], [620, 120], [500, 30]]; B.forEach(p => dot(g, p[0], p[1], 6, WHITE)); g.strokeStyle = minT(.4); g.lineWidth = 1; B.forEach((p, i) => { const q = B[(i + 1) % 3], r = B[(i + 2) % 3]; g.beginPath(); g.moveTo(...p); g.lineTo((q[0] + r[0]) / 2, (q[1] + r[1]) / 2); g.stroke(); }); dot(g, 506.7, 93.3, 7, MINT); } },
+  triangle: { h: 170, text: () => L("Стороны 3 и 4 под углом 90° дают третью сторону 5 (Пифагор).", "90° бурч менен 3 жана 4 жактары үчүнчү жакты 5 кылат (Пифагор).", "Sides 3 and 4 at 90° give a third side of 5 (Pythagoras)."),
+    draw(g) { const s = 30, o = [240, 128], P = [o, [o[0] + 4 * s, o[1]], [o[0], o[1] - 3 * s]]; g.strokeStyle = NEON; g.lineWidth = 2.5; g.beginPath(); g.moveTo(...P[1]); g.lineTo(...P[0]); g.lineTo(...P[2]); g.stroke(); g.strokeStyle = AMBER; g.beginPath(); g.moveTo(...P[1]); g.lineTo(...P[2]); g.stroke(); g.strokeStyle = MUTED; g.lineWidth = 1; g.strokeRect(o[0], o[1] - 14, 14, 14); txt(g, "4", o[0] + 2 * s, o[1] + 26, { size: 22, c: NEON }); txt(g, "3", o[0] - 18, o[1] - 1.5 * s + 8, { size: 22, c: NEON }); txt(g, "5", o[0] + 2 * s + 22, o[1] - 1.5 * s - 8, { size: 24, c: AMBER, w: 500 }); } },
+  cubic: { h: 90, text: () => L("x³ + x = 10 → x = 2, ведь 8 + 2 = 10. Для больших чисел слагаемое x почти не влияет.", "x³ + x = 10 → x = 2, анткени 8 + 2 = 10. Чоң сандарда x кошулуучусу дээрлик таасир этпейт.", "x³ + x = 10 → x = 2, since 8 + 2 = 10. For big numbers the x term barely matters."),
+    draw(g) { txt(g, "x³ + x = 10   →   x = 2", 340, 56, { size: 34, c: WHITE, w: 300 }); } },
+  average: { h: 90, text: () => L("Числа 2, 2, 2, 10: середина крайних — 6, а среднее — всего 4.", "2, 2, 2, 10 сандары: четтердин ортосу — 6, ал эми орточо — болгону 4.", "Numbers 2, 2, 2, 10: the middle of the extremes is 6, but the average is only 4."),
+    draw(g) { txt(g, "2  2  2  10   →   (2+2+2+10) ÷ 4 = 4", 340, 56, { size: 28, c: WHITE, w: 300 }); } },
+  broken: { h: 120, text: () => L("Ломаная из двух звеньев по 1 единице — длина 2.", "Ар бири 1 бирдиктен турган эки звенолуу сынык сызык — узундугу 2.", "A broken line of two 1-unit segments has length 2."),
+    draw(g) { g.strokeStyle = WHITE; g.lineWidth = 3; g.beginPath(); g.moveTo(40, 30); g.lineTo(110, 30); g.stroke(); txt(g, "= 1", 120, 38, { size: 22, c: WHITE, align: "left" }); g.strokeStyle = NEON; g.beginPath(); g.moveTo(300, 100); g.lineTo(350, 50); g.lineTo(420, 50); g.stroke(); txt(g, "= 2", 440, 80, { size: 26, c: NEON, align: "left" }); } },
+  stdev: { h: 110, text: () => L("Числа 4 и 6: среднее 5, каждое отличается на 1 — σ = 1.", "4 жана 6 сандары: орточо 5, ар бири 1ге айырмаланат — σ = 1.", "Numbers 4 and 6: mean 5, each is 1 away — σ = 1."),
+    draw(g) { const X = v => 140 + (v - 3) * 100; g.strokeStyle = WHITE; g.lineWidth = 2; g.beginPath(); g.moveTo(X(3), 70); g.lineTo(X(7), 70); g.stroke(); dot(g, X(4), 60, 7, WHITE); dot(g, X(6), 60, 7, WHITE); g.strokeStyle = AMBER; g.beginPath(); g.moveTo(X(5), 30); g.lineTo(X(5), 76); g.stroke(); [3, 4, 5, 6, 7].forEach(v => txt(g, v, X(v), 100, { size: 18 })); txt(g, "σ = 1", X(7) + 30, 66, { size: 24, c: NEON, align: "left" }); } },
+  stone: { h: 90, text: () => L("Брошенный со скоростью 10 м/с камень поднимается примерно на 5 м.", "10 м/с ылдамдык менен ыргытылган таш болжол менен 5 м көтөрүлөт.", "A stone thrown at 10 m/s rises about 5 m."),
+    draw(g) { txt(g, L("10 м/с  →  ≈ 5 м", "10 м/с  →  ≈ 5 м", "10 m/s  →  ≈ 5 m"), 340, 56, { size: 34, c: WHITE, w: 300 }); } },
+  parabola: { h: 150, text: () => L("Две точки на одной высоте — вершина ровно посередине между ними.", "Бир бийиктиктеги эки чекит — чоку так алардын ортосунда.", "Two points at the same height — the vertex is exactly between them."),
+    draw(g) { g.strokeStyle = tint(.6); g.lineWidth = 2; g.beginPath(); for (let x = 140; x <= 540; x += 4) { const y = 30 + 0.003 * (x - 340) ** 2; x === 140 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); dot(g, 200, 30 + .003 * 140 ** 2, 6, WHITE); dot(g, 480, 30 + .003 * 140 ** 2, 6, WHITE); g.setLineDash([4, 5]); g.strokeStyle = AMBER; g.beginPath(); g.moveTo(200, 30 + .003 * 140 ** 2); g.lineTo(480, 30 + .003 * 140 ** 2); g.moveTo(340, 20); g.lineTo(340, 140); g.stroke(); g.setLineDash([]); dot(g, 340, 30, 7, MINT); } },
+};
+Object.keys(EX).forEach(k => { if (RANDOM_TASKS[k]) RANDOM_TASKS[k].example = EX[k]; });
+
+/* =========================================================
+   «Горячо — холодно» (часть 1 статьи): почти симметричный рисунок без одной точки
+   ========================================================= */
+const HOT = { pts: [], miss: null, done: false, near: 0 };
+function hotNew() {
+  const n = 7, ax = 340; HOT.pts = []; HOT.done = false; HOT.near = 0;
+  for (let i = 0; i < n; i++) { const p = [ax - rnd(30, 280), rnd(30, 250)]; HOT.pts.push(p, [2 * ax - p[0], p[1]]); }
+  const k = Math.floor(Math.random() * HOT.pts.length); HOT.miss = HOT.pts.splice(k, 1)[0]; hotDraw(); $("hotRes").textContent = "";
+}
+function hotDraw(cur) {
+  const g = prep($("hot"), 280), b = .35 + .65 * HOT.near, c = THEME === "light" ? `rgba(2,132,199,${b})` : `rgba(56,189,248,${b})`;
+  g.setLineDash([3, 7]); g.strokeStyle = tint(.25); g.lineWidth = 1; g.beginPath(); g.moveTo(340, 10); g.lineTo(340, 270); g.stroke(); g.setLineDash([]);
+  HOT.pts.forEach(p => dot(g, p[0], p[1], 8, c, 6 + 20 * HOT.near));
+  if (cur && !HOT.done) { const hue = 220 - 200 * HOT.near; g.strokeStyle = `hsla(${hue},90%,60%,.9)`; g.lineWidth = 3; g.beginPath(); g.arc(cur[0], cur[1], 18 + 10 * HOT.near, 0, 7); g.stroke(); }
+  if (HOT.done) { dot(g, HOT.miss[0], HOT.miss[1], 10, MINT, 24); }
+}
+(() => {
+  const el = $("hot"); if (!el) return;
+  const move = e => { if (HOT.done) return; const p = toCanvas(el, e), d = Math.hypot(p[0] - HOT.miss[0], p[1] - HOT.miss[1]); HOT.near = Math.max(0, 1 - d / 300); hotDraw(p);
+    $("hotRes").textContent = t(HOT.near > .9 ? "hot" : HOT.near > .6 ? "warm" : "cold"); $("hotRes").className = "hot-res " + (HOT.near > .9 ? "h" : HOT.near > .6 ? "w" : "c"); };
+  el.addEventListener("pointermove", move);
+  el.addEventListener("pointerdown", e => { if (HOT.done) return hotNew(); move(e); const p = toCanvas(el, e); if (Math.hypot(p[0] - HOT.miss[0], p[1] - HOT.miss[1]) < 30) { HOT.done = true; HOT.near = 1; hotDraw(); $("hotRes").textContent = t("foundIt"); $("hotRes").className = "hot-res h"; } });
+  $("hotNew").onclick = hotNew;
+})();

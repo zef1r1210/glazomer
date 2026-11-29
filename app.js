@@ -17,8 +17,8 @@ function renderSteps(el, steps, focus) {
   const note = el.parentElement && el.parentElement.querySelector(".steps-note"); if (note) note.hidden = !focus;
 }
 function renderArt(el, text) { el.innerHTML = ""; if (!text) return; const h = document.createElement("div"); h.className = "art-h"; h.textContent = t("fromArticle"); const p = document.createElement("p"); p.textContent = text; el.append(h, p); }
-function errScale(el, X, X0, unit) {
-  el.innerHTML = ""; if (!Number.isFinite(X) || X <= 0 || !Number.isFinite(X0)) return;
+function errScale(el, X, X0, unit, iv) {
+  el.innerHTML = ""; if (iv) { if (!Number.isFinite(iv.lo) || iv.lo <= 0) return; X = iv.X; } if (!Number.isFinite(X) || X <= 0 || !Number.isFinite(X0)) return;
   const w = 400, h = 70, M = 0.6, cx = w / 2, sx = v => cx + Math.max(-M, Math.min(M, v)) / M * (w / 2 - 14);
   const zc = THEME === "light" ? ["#dc2626", "#d97706", "#94a3b8", "#0284c7"] : ["#f87171", "#fbbf24", "#cbd5e1", "#38bdf8"];
   const zones = [[0.4, M, zc[0]], [0.2, 0.4, zc[1]], [0.1, 0.2, zc[2]], [0, 0.1, zc[3]]];
@@ -29,8 +29,9 @@ function errScale(el, X, X0, unit) {
   el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${t("scaleAria")}">${r}
     <line x1="${cx}" x2="${cx}" y1="18" y2="46" stroke="${MINT}" stroke-width="2"/>
     <text x="${cx}" y="62" fill="${MINT}" font-size="12" text-anchor="middle">${t("exactW")} ${fmt(X0, d)}${u}</text>
-    <circle cx="${px}" cy="32" r="6" fill="${BG}" stroke="${AMBER}" stroke-width="2.5"/>
-    <text x="${tx}" y="14" fill="${AMBER}" font-size="12" text-anchor="${anchor}">${off && lx < 0 ? "← " : ""}${t("you")} ${fmt(X, d + 1)}${u}${off && lx > 0 ? " →" : ""}</text></svg>
+    ${iv ? `<rect x="${sx(Math.log(iv.lo / X0))}" y="22" width="${Math.max(3, sx(Math.log(iv.hi / X0)) - sx(Math.log(iv.lo / X0)))}" height="20" rx="4" fill="${AMBER}" fill-opacity=".22" stroke="${AMBER}" stroke-width="2"/>
+    <text x="${tx}" y="14" fill="${AMBER}" font-size="12" text-anchor="${anchor}">${t("you")} ${fmt(iv.lo, d + 1)} … ${fmt(iv.hi, d + 1)}${u}</text>` : `<circle cx="${px}" cy="32" r="6" fill="${BG}" stroke="${AMBER}" stroke-width="2.5"/>
+    <text x="${tx}" y="14" fill="${AMBER}" font-size="12" text-anchor="${anchor}">${off && lx < 0 ? "← " : ""}${t("you")} ${fmt(X, d + 1)}${u}${off && lx > 0 ? " →" : ""}</text>`}</svg>
     <div class="scale-legend">${Z.map((z, i) => `<span><i style="background:${zc[3 - i]}"></i>${z}</span>`).join("")}</div>`;
 }
 
@@ -56,15 +57,15 @@ hcv.addEventListener("pointerdown", e => {
 $("tryNext").onclick = tryNew;
 
 /* ---------- состояние ---------- */
-const S = { mode: "learn", queue: [], i: 0, results: [], cur: null, def: null, answered: false, mark: null, timerId: null, tStart: 0, limit: 20, t0: 0, name: "", code: "", ex: null, lastR: null };
-const CONTEST_TIME = 20, STORE = "glazomer-v4-history", DAYSTORE = "glazomer-v4-day";
+const S = { fmt: "num", retry: false, leaves: 0, seen: new Set(), mode: "learn", queue: [], i: 0, results: [], cur: null, def: null, answered: false, mark: null, timerId: null, tStart: 0, limit: 20, t0: 0, name: "", code: "", ex: null, lastR: null };
+const CONTEST_TIME = CFG.contestTime, STORE = "glazomer-v4-history", DAYSTORE = "glazomer-v4-day";
 let history = [];
 try { history = JSON.parse(store.get(STORE) || store.get("glazomer-v3-history") || "[]"); } catch (e) {}
 const saveHist = () => store.set(STORE, JSON.stringify(history));
 const getDay = () => { try { const d = JSON.parse(store.get(DAYSTORE) || "null"); return d && d.date === todayKey() ? d : null; } catch (e) { return null; } };
 const modeName = m => t(m === "contest" ? "modeContest" : m === "daily" ? "modeDay" : "modeLearn");
 const nameOf = def => typeof def.name === "function" ? def.name() : def.name;
-function show(id) { ["sHome", "sSetup", "sTask", "sFinal"].forEach(s => $(s).hidden = s !== id); $("quitBtn").hidden = id !== "sTask"; window.scrollTo(0, 0); }
+function show(id) { ["sHome", "sSetup", "sTask", "sFinal", "sTeacher"].forEach(s => $(s).hidden = s !== id); $("quitBtn").hidden = id !== "sTask"; window.scrollTo(0, 0); }
 
 /* ---------- настройка ---------- */
 function openSetup(mode) {
@@ -73,7 +74,7 @@ function openSetup(mode) {
   $("setupTitle").textContent = modeName(mode);
   $("setupLead").textContent = contest ? t("setupContest", { t: CONTEST_TIME }) : t("setupLearn");
   $("fName").hidden = !contest; $("fCode").hidden = !contest; $("chipOnce").hidden = contest;
-  updateEstimate(); show("sSetup"); if (contest) $("nameIn").focus();
+  checkRetry(); updateEstimate(); show("sSetup"); if (contest) $("nameIn").focus();
 }
 const selTopics = () => [...$("topics").querySelectorAll("input:checked")].map(i => i.value).filter(v => S.mode === "learn" || v !== "once");
 const selCount = () => +$("counts").querySelector("input:checked").value;
@@ -82,12 +83,15 @@ function updateEstimate() {
   $("setupWarn").hidden = tp.length > 0; $("goBtn").disabled = !tp.length;
   $("estimate").innerHTML = S.mode === "contest" ? t("estContest", { n, t: CONTEST_TIME, m: Math.ceil(n * (CONTEST_TIME + 5) / 60) }) : t("estLearn", { n });
 }
+const doneKey = () => `glazomer-done-${$("codeIn").value.trim().toUpperCase()}-${$("nameIn").value.trim().toLowerCase()}`;
+function checkRetry() { $("retryWarn").hidden = !(S.mode === "contest" && $("codeIn").value.trim() && store.get(doneKey())); }
+$("codeIn").addEventListener("input", checkRetry); $("nameIn").addEventListener("input", checkRetry);
 $("topics").addEventListener("change", updateEstimate); $("counts").addEventListener("change", updateEstimate);
 
 function buildQueue(n, topics) {
   const keys = Object.keys(RANDOM_TASKS).filter(k => topics.includes(RANDOM_TASKS[k].topic));
   const once = topics.includes("once") ? shuffle(ONCE_TASKS) : [];
-  const onceMax = keys.length ? Math.min(once.length, Math.floor(n / 3)) : Math.min(once.length, n);
+  const onceMax = keys.length ? Math.min(once.length, Math.floor(n * CFG.onceShare)) : Math.min(once.length, n);
   const onceSlots = new Set(shuffle(Array.from({ length: n }, (_, i) => i)).slice(0, onceMax));
   const q = []; let bag = [];
   for (let i = 0; i < n; i++) {
@@ -107,13 +111,14 @@ function begin(queue) {
 function start() {
   const topics = selTopics(); if (!topics.length) return;
   S.name = $("nameIn").value.trim(); S.code = $("codeIn").value.trim().toUpperCase();
+  S.fmt = $("fmts").querySelector("input:checked").value; S.retry = S.mode === "contest" && !!S.code && !!store.get(doneKey()); S.leaves = 0; S.seen = new Set();
   rand = S.mode === "contest" && S.code ? seeded(S.code) : Math.random;
   begin(buildQueue(selCount(), topics));
 }
 function startDaily() {
   S.mode = "daily"; const done = getDay();
   if (done) return showFinal(done.final, false);
-  S.name = ""; S.code = ""; rand = seeded("DAY-" + todayKey());
+  S.name = ""; S.code = ""; S.fmt = "num"; S.retry = false; S.leaves = 0; rand = seeded("DAY-" + todayKey());
   begin(buildQueue(5, ["eye", "mind"]));
 }
 
@@ -125,15 +130,20 @@ function nextTask() {
   const isPoint = def.type === "point";
   $("pLbl").innerHTML = t("taskOf", { i: S.i + 1, n: S.queue.length }); paintDots();
   $("kind").textContent = nameOf(def);
-  $("task").innerHTML = S.cur.text + (S.cur.numbers ? `<div class="numbers">${S.cur.numbers}</div>` : "");
-  const cv = $("cv"); cv.hidden = true; cv.classList.toggle("clickable", isPoint);
+  $("task").innerHTML = S.cur.text + (S.cur.numbers ? `<div class="numbers">${S.cur.numbers.split(" ").map(v => `<span>${v}</span>`).join("")}</div>` : "");
+  // пример перед первой задачей каждого вида (статья: объяснять примером лучше, чем текстом)
+  const exb = $("exBox"); exb.hidden = true;
+  if (S.mode === "learn" && def.example && !S.seen.has(def.key)) { S.seen.add(def.key); exb.hidden = false; def.example.draw(prep($("exCv"), def.example.h)); $("exTxt").textContent = def.example.text(); }
+  const cv = $("cv"); cv.hidden = true; cv.classList.toggle("clickable", isPoint); cv.tabIndex = isPoint ? 0 : -1;
+  cv.setAttribute("aria-label", isPoint ? t("kbHint") : "");
   if (S.cur.draw) S.cur.draw(prep(cv, S.cur.h));
   $("answerZone").hidden = false; $("feedback").hidden = true; $("accepted").hidden = true; $("xHost").innerHTML = "";
-  $("answerRow").hidden = isPoint; $("clickSend").hidden = !isPoint; $("clickSend").disabled = true;
-  $("unit").textContent = S.cur.unit || "";
-  $("ans").value = ""; $("ans").disabled = false; $("sendBtn").disabled = false;
-  $("hint").textContent = isPoint ? t("hintPoint") : t("hintNum");
-  if (!isPoint) $("ans").focus({ preventScroll: true });
+  const isInt = !isPoint && S.fmt === "int"; S.isInt = isInt;
+  $("answerRow").hidden = isPoint || isInt; $("intRow").hidden = !isInt; $("clickSend").hidden = !isPoint; $("clickSend").disabled = true;
+  $("unit").textContent = $("unit2").textContent = S.cur.unit || "";
+  ["ans", "ansLo", "ansHi"].forEach(id => { $(id).value = ""; $(id).disabled = false; }); $("sendBtn").disabled = $("sendBtn2").disabled = false;
+  $("hint").textContent = isPoint ? t("hintPoint") + " " + t("kbHint") : isInt ? t("hintInt") : t("hintNum");
+  if (!isPoint) $(isInt ? "ansLo" : "ans").focus({ preventScroll: true });
   startTimer();
 }
 function startTimer() {
@@ -149,6 +159,17 @@ function startTimer() {
   };
   S.timerId = requestAnimationFrame(tick);
 }
+// клавиатура для задач «нажмите на рисунке»
+$("cv").addEventListener("keydown", e => {
+  if (!S.cur || S.answered || S.def.type !== "point") return;
+  const step = e.shiftKey ? 3 : 15, d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+  if (d) { e.preventDefault(); const h = S.cur.h; S.mark = S.mark || [W / 2, h / 2]; S.mark = [Math.max(0, Math.min(W, S.mark[0] + d[0])), Math.max(0, Math.min(h, S.mark[1] + d[1]))]; S.cur.draw(prep($("cv"), h), S.mark); $("clickSend").disabled = false; }
+  if (e.key === "Enter" && S.mark) { e.preventDefault(); submit(); }
+});
+// уход со страницы во время соревнования
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && !$("sTask").hidden && S.mode !== "learn" && S.cur && !S.answered) { S.leaves++; $("hint").textContent = t("leftWarn"); }
+});
 $("cv").addEventListener("pointerdown", e => {
   if (!S.cur || S.answered || S.def.type !== "point") return;
   S.mark = toCanvas($("cv"), e); S.cur.draw(prep($("cv"), S.cur.h), S.mark); $("clickSend").disabled = false;
@@ -157,24 +178,33 @@ function evaluate(timeUp) {
   const cur = S.cur;
   if (S.def.type === "point") {
     const [cx, cy] = cur.X0, err = S.mark ? Math.hypot(S.mark[0] - cx, S.mark[1] - cy) / W : Infinity;
-    return { g: S.mark ? gradeBy(err, [0.05, 0.10, 0.20]) : "bad", err, point: true, X: S.mark, note: S.mark ? "" : (timeUp ? "timeUp" : "noAnswer") };
+    return { g: S.mark ? gradeBy(err, S.cur.th || CFG.point) : "bad", err, point: true, X: S.mark, note: S.mark ? "" : (timeUp ? "timeUp" : "noAnswer") };
+  }
+  if (S.isInt) {
+    let lo = parseAnswer($("ansLo").value), hi = parseAnswer($("ansHi").value), X0 = cur.X0;
+    if (!Number.isFinite(lo) || !Number.isFinite(hi)) return { g: "bad", err: Infinity, int: true, note: timeUp ? "timeUp" : "noAnswer" };
+    if (lo > hi) [lo, hi] = [hi, lo];
+    const inside = lo <= X0 && X0 <= hi, width = lo > 0 ? Math.log(hi / lo) : Infinity, mid = lo > 0 ? Math.sqrt(lo * hi) : (lo + hi) / 2;
+    const g = inside ? gradeBy(width, CFG.interval) : "miss";
+    return { g, int: true, lo, hi, inside, width, X: mid, err: mid > 0 ? Math.abs(Math.log(mid / X0)) : Infinity, note: "" };
   }
   const X = parseAnswer($("ans").value), X0 = cur.X0, err = Number.isFinite(X) && X > 0 ? Math.abs(Math.log(X / X0)) : Infinity;
   let g, note = "";
-  if (!Number.isFinite(X)) { g = "bad"; note = timeUp ? "timeUp" : "noAnswer"; } else if (cur.impossible(X)) { g = "bad"; note = "impossible"; } else g = gradeBy(err, [0.10, 0.20, 0.40]);
+  if (!Number.isFinite(X)) { g = "bad"; note = timeUp ? "timeUp" : "noAnswer"; } else if (cur.impossible(X)) { g = "bad"; note = "impossible"; } else g = gradeBy(err, cur.th || CFG.num);
   return { g, err, X, X0, note };
 }
 // подписи чисел — считаются при показе, чтобы работала смена языка
 function nums(r, cur) {
   if (r.point) return { X0s: L("точка", "чекит", "point"), Xs: r.X ? L("точка", "чекит", "point") : "—", absS: r.X ? `${pct(r.err)} ${L("поля", "талаа", "of field")}` : "—" };
   const d = cur.X0 < 1 ? 3 : cur.X0 < 100 ? 2 : 1;
+  if (r.int) return { X0s: fmt(cur.X0, d) + (cur.unit === "°" ? "°" : ""), Xs: Number.isFinite(r.lo) ? `${fmt(r.lo, d + 1)} … ${fmt(r.hi, d + 1)}` : "—", absS: r.lo != null ? t(r.inside ? "inside" : "outside") : "—", relS: Number.isFinite(r.width) ? pct(r.width) : "—" };
   return { X0s: fmt(cur.X0, d) + (cur.unit === "°" ? "°" : ""), Xs: Number.isFinite(r.X) ? fmt(r.X, d + 1) : "—", absS: Number.isFinite(r.X) ? fmt(Math.abs(r.X - cur.X0), d + 1) : "—" };
 }
 function submit(timeUp = false) {
   if (!S.cur || S.answered) return;
   S.answered = true; cancelAnimationFrame(S.timerId);
   const secs = (performance.now() - S.tStart) / 1000;
-  $("ans").disabled = true; $("sendBtn").disabled = true; $("clickSend").disabled = true;
+  ["ans", "ansLo", "ansHi"].forEach(id => $(id).disabled = true); $("sendBtn").disabled = $("sendBtn2").disabled = true; $("clickSend").disabled = true;
   const r = evaluate(timeUp);
   S.results.push({ key: S.def.key, def: S.def, cur: S.cur, secs, ...r });
   if (S.mode !== "learn") {
@@ -195,12 +225,13 @@ function renderFeedback() {
   const r = S.lastR, cur = S.cur, n = nums(r, cur);
   $("grade").textContent = r.note ? t(r.note) : gName(r.g); $("grade").className = "grade " + r.g;
   $("congrats").textContent = r.g === "excellent" ? t("congrats", { x: cur.term || "" }) : "";
-  $("rX0").textContent = n.X0s; $("rX").textContent = n.Xs; $("rAbs").textContent = n.absS; $("rRel").textContent = Number.isFinite(r.err) ? pct(r.err) : "—";
-  if (!r.point) errScale($("scale"), r.X, cur.X0, cur.unit); else $("scale").innerHTML = "";
+  $("rX0").textContent = n.X0s; $("rX").textContent = n.Xs; $("rAbs").textContent = n.absS; $("rRel").textContent = r.int ? n.relS : Number.isFinite(r.err) ? pct(r.err) : "—";
+  $("lAbs").textContent = r.int ? t("hitW") : "|X − X₀|"; $("lRel").textContent = r.int ? t("widthW") : t("error");
+  if (r.int) errScale($("scale"), null, cur.X0, cur.unit, r); else if (!r.point) errScale($("scale"), r.X, cur.X0, cur.unit); else $("scale").innerHTML = "";
   S.ex = cur.explore ? cur.explore($("xHost")) : null;
   renderSteps($("explain"), cur.steps, S.ex && S.ex.focus);
   renderArt($("art"), cur.art || ART()[S.def.key]);
-  $("nextBtn").textContent = S.i + 1 < S.queue.length ? t("next") : t("final");
+  $("nextBtn").textContent = S.i + 1 < S.queue.length ? t("next") : t("final"); $("sameBtn").hidden = S.def.topic === "once";
 }
 
 /* ---------- итог ---------- */
@@ -208,11 +239,14 @@ let shareText = "", lastFinal = null, lastWithReview = false;
 function finish() {
   cancelAnimationFrame(S.timerId);
   const n = S.results.length; if (!n) return goHome();
-  const pts = S.results.reduce((s, r) => s + GPTS[r.g], 0), max = n * 3, share = pts / max;
+  const pts = S.results.reduce((s, r) => s + GPTS[r.g], 0), max = n * 3, share = Math.max(0, pts) / max;
   const fin = share >= 0.8 ? "excellent" : share >= 0.6 ? "good" : share >= 0.4 ? "sat" : "bad";
   const ok = S.results.filter(r => Number.isFinite(r.err)), avg = ok.length ? ok.reduce((s, r) => s + r.err, 0) / ok.length : NaN;
   const final = { mode: S.mode, name: S.name, code: S.code, pts, max, fin, n, avg: Number.isFinite(avg) ? avg : null,
-    exc: S.results.filter(r => r.g === "excellent").length, emo: S.results.map(r => GEMO[r.g]).join(""), secs: Math.round((performance.now() - S.t0) / 1000), ts: Date.now() };
+    exc: S.results.filter(r => r.g === "excellent").length, emo: S.results.map(r => GEMO[r.g]).join(""), secs: Math.round((performance.now() - S.t0) / 1000), ts: Date.now(), retry: S.retry, leaves: S.leaves, fmt: S.fmt };
+  const ints = S.results.filter(r => r.int && r.lo != null);
+  if (ints.length) { const hits = ints.filter(r => r.inside); final.self = { n: ints.length, hits: hits.length, w: hits.length ? hits.reduce((s, r) => s + r.width, 0) / hits.length : null }; }
+  if (S.mode === "contest" && S.code) { store.set(`glazomer-done-${S.code}-${S.name.toLowerCase()}`, "1"); }
   history.push({ id: Date.now(), ...final }); saveHist();
   if (S.mode === "daily") store.set(DAYSTORE, JSON.stringify({ date: todayKey(), final }));
   showFinal(final, true);
@@ -242,8 +276,13 @@ function showFinal(f, withReview) {
   });
   review.parentElement.hidden = !withReview;
   const title = f.mode === "daily" ? `${modeName("daily")} · ${day}` : t(f.mode === "contest" ? "shareTitleContest" : "shareTitleLearn");
-  shareText = [title, f.name || null, f.mode === "contest" && f.code ? `${t("variantW")} ${f.code}` : null, `${f.emo}  ${f.pts}/${f.max}`, `${t("avgErrCap")} ${pct(f.avg ?? NaN)}`, SITE].filter(Boolean).join("\n");
-  $("againBtn").hidden = f.mode === "daily"; $("copied").hidden = true;
+  const flags = [f.retry ? t("retryMark") : null, f.leaves ? t("leftPage", { n: f.leaves }) : null].filter(Boolean).join(" · ");
+  const code = "GZ1:" + btoa(unescape(encodeURIComponent(JSON.stringify({ c: f.code || "", n: f.name || "", p: f.pts, m: f.max, a: f.avg, l: f.leaves || 0, r: f.retry ? 1 : 0, ts: f.ts || Date.now() }))));
+  shareText = [title, f.name || null, f.mode === "contest" && f.code ? `${t("variantW")} ${f.code}` : null, `${f.emo}  ${f.pts}/${f.max}`, `${t("avgErrCap")} ${pct(f.avg ?? NaN)}`, flags || null, SITE, f.mode === "contest" ? code : null].filter(Boolean).join("\n");
+  $("finFlags").textContent = flags; $("finFlags").hidden = !flags;
+  const sf = $("finSelf"); sf.hidden = !f.self;
+  if (f.self) { const miss = 1 - f.self.hits / f.self.n; sf.innerHTML = `<div class="lbl">${t("selfH")}</div><p>${f.self.hits} / ${f.self.n} · ${t(miss > 0.3 ? "selfOver" : (miss === 0 && f.self.w > 0.6) ? "selfUnder" : "selfOk")}</p>`; }
+  $("againBtn").hidden = f.mode === "daily" || (f.mode === "contest" && !!f.code); $("copied").hidden = true;
   show("sFinal");
 }
 $("shareBtn").onclick = async () => {
@@ -304,6 +343,38 @@ $("quitBtn").onclick = () => { if (!S.results.length) return goHome(); if (confi
 $("goBtn").onclick = start;
 $("againBtn").onclick = () => openSetup(S.mode);
 $("nextBtn").onclick = () => { S.i++; nextTask(); };
+// ещё одна задача того же вида (только обучение): новые случайные данные
+$("sameBtn").onclick = () => { S.queue.splice(S.i + 1, 0, { ...S.def }); $("dots").insertAdjacentHTML("beforeend", "<i></i>"); S.i++; nextTask(); };
+$("sendBtn2").onclick = () => submit();
+["ansLo", "ansHi"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (id === "ansLo") $("ansHi").focus(); else submit(); } }));
+
+/* ---------- учитель: таблица результатов из сообщений учеников ---------- */
+let teacherRows = [];
+function parseResults(text) {
+  const seen = new Set(), rows = [];
+  (text.match(/GZ1:[A-Za-z0-9+/=]+/g) || []).forEach(tok => { try { const o = JSON.parse(decodeURIComponent(escape(atob(tok.slice(4))))); const k = o.n + "|" + o.c + "|" + o.ts; if (!seen.has(k)) { seen.add(k); rows.push(o); } } catch (e) {} });
+  return rows.sort((a, b) => b.p - a.p || (a.a ?? 9) - (b.a ?? 9));
+}
+function renderTeacher() {
+  teacherRows = parseResults($("teacherIn").value);
+  $("teacherFound").textContent = t("found", { n: teacherRows.length });
+  const tb = $("teacherTable"); tb.hidden = !teacherRows.length;
+  tb.innerHTML = `<thead><tr><th>${t("colPlace")}</th><th>${t("colName")}</th><th>${t("variantW")}</th><th>${t("colPts")}</th><th>${t("colAvg")}</th><th>${t("colFlags")}</th></tr></thead><tbody></tbody>`;
+  teacherRows.forEach((o, i) => { const tr = document.createElement("tr");
+    [i + 1, o.n || t("noName"), o.c || "—", `${o.p}/${o.m}`, pct(o.a ?? NaN), [o.r ? t("retryMark") : "", o.l ? t("leftPage", { n: o.l }) : ""].filter(Boolean).join(", ")].forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+    if (o.r || o.l) tr.classList.add("flag"); tb.tBodies[0].appendChild(tr); });
+  $("copyTable").hidden = !teacherRows.length;
+}
+$("teacherBtn").onclick = () => { show("sTeacher"); $("teacherIn").focus(); };
+$("teacherIn").addEventListener("input", renderTeacher);
+$("teacherBack").onclick = () => openSetup("contest");
+$("copyTable").onclick = async () => { const txt = teacherRows.map((o, i) => [i + 1, o.n, o.c, `${o.p}/${o.m}`, pct(o.a ?? NaN), o.r ? t("retryMark") : "", o.l || ""].join("\t")).join("\n");
+  try { await navigator.clipboard.writeText(txt); } catch (e) {} $("copyTable").textContent = t("copied"); setTimeout(() => $("copyTable").textContent = t("copyTable"), 1800); };
+
+/* ---------- история: сохранить в файл / загрузить ---------- */
+$("exportBtn").onclick = () => { const blob = new Blob([JSON.stringify({ app: "glazomer", v: 1, history }, null, 1)], { type: "application/json" }); const u = URL.createObjectURL(blob), aEl = document.createElement("a"); aEl.href = u; aEl.download = `glazomer-${todayKey()}.json`; document.body.appendChild(aEl); aEl.click(); aEl.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); };
+$("importBtn").onclick = () => $("importFile").click();
+$("importFile").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const o = JSON.parse(await f.text()); if (o.app !== "glazomer" || !Array.isArray(o.history)) throw 0; const ids = new Set(history.map(h => h.id)); const add = o.history.filter(h => h && h.id && !ids.has(h.id)); history = history.concat(add).sort((a, b) => a.id - b.id); saveHist(); renderHome(); $("importMsg").textContent = t("imported", { n: add.length }); } catch (er) { $("importMsg").textContent = t("importBad"); } $("importMsg").hidden = false; e.target.value = ""; };
 $("sendBtn").onclick = () => submit();
 $("clickSend").onclick = () => submit();
 $("ans").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
@@ -328,9 +399,7 @@ const INTRO = [
         g.fillStyle = DIM; g.fillRect(x0 + 30, y0 + 130 + i * 14, lw * 1.35, 3); }
       g.globalAlpha = 1;
       const b = seg(t, .55, .8); g.globalAlpha = b;
-      if (PHOTO.ok) { g.save(); g.beginPath(); g.arc(95, 120, 62, 0, 7); g.clip(); const s = Math.max(124 / PHOTO.img.naturalWidth, 124 / PHOTO.img.naturalHeight); g.drawImage(PHOTO.img, 95 - PHOTO.img.naturalWidth * s / 2, 120 - PHOTO.img.naturalHeight * s / 2, PHOTO.img.naturalWidth * s, PHOTO.img.naturalHeight * s); g.restore(); g.strokeStyle = NEON; g.lineWidth = 2; g.beginPath(); g.arc(95, 120, 62, 0, 7); g.stroke();
-        txt(g, L("П. С. Панков", "П. С. Панков", "P. S. Pankov"), 95, 212, { size: 20, c: WHITE }); txt(g, "1996", 95, 262, { size: 40, c: NEON, w: 300 }); }
-      else { txt(g, "1996", 95, 190, { size: 54, c: NEON, w: 300 }); txt(g, L("Бишкек", "Бишкек", "Bishkek"), 95, 230, { size: 25 }); }
+      txt(g, "1996", 95, 190, { size: 54, c: NEON, w: 300 }); txt(g, L("Бишкек", "Бишкек", "Bishkek"), 95, 230, { size: 25 });
       txt(g, L("Сорос-", "Сорос-", "Soros"), 590, 180, { size: 25 }); txt(g, L("Кыргызстан", "Кыргызстан", "Kyrgyzstan"), 590, 214, { size: 25 });
       g.globalAlpha = 1;
     } },
@@ -439,11 +508,7 @@ document.querySelectorAll("#langPick button").forEach(b => b.onclick = () => { $
 if (!langChosen) { $("langPick").hidden = false; document.body.style.overflow = "hidden"; document.querySelector(`#langPick button[data-lang=${LANG}]`)?.focus(); }
 else if (!introSeen) introOpen();
 
-/* ---------- фото автора (файл pankov.jpg; если его нет — сайт работает без фото) ---------- */
-const PHOTO = { img: new Image(), ok: false };
-PHOTO.img.onload = () => { PHOTO.ok = true; $("authorFig").hidden = false; };
-PHOTO.img.src = "pankov.jpg";
-
 /* ---------- старт ---------- */
 setTheme(store.get("glazomer-theme") || "dark");
-tryNew();
+tryNew(); hotNew();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});

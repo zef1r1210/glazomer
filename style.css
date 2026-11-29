@@ -107,7 +107,8 @@
   .kind { font-size: 13px; color: var(--neon); margin: 32px 0 12px; }
   .task { font-weight: 300; font-size: clamp(22px, 3.6vw, 30px); line-height: 1.35; letter-spacing: -0.01em; max-width: 32ch; }
   .task b { font-weight: 500; color: var(--strong); }
-  .numbers { font-size: 15px; line-height: 2; word-spacing: 8px; margin-top: 16px; font-variant-numeric: tabular-nums; }
+  .numbers { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; margin-top: 16px; font-size: 18px; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .numbers span { padding: 6px 0; text-align: center; border: 1px solid var(--line); border-radius: 8px; }
   #cv { margin-top: 22px; }
 
   .timer { position: relative; height: 2px; background: var(--line); margin-top: 28px; }
@@ -274,3 +275,28 @@
 .author img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--neon); }
 .author figcaption { display: flex; flex-direction: column; font-size: 14px; color: var(--muted); }
 .author figcaption b { font-weight: 500; color: var(--text); font-size: 16px; }
+
+/* v6 */
+.exbox { margin: 4px 0 18px; border: 1px dashed var(--line); border-radius: 12px; padding: 12px 14px; }
+.exbox canvas { border: 0; }
+.exbox p { color: var(--muted); font-size: 15px; margin-top: 6px; }
+.answer.int input { font-size: 26px; text-align: center; }
+.answer.int .unit { white-space: nowrap; }
+.teacher-link { margin-top: 14px; color: var(--neon); }
+.self { margin-top: 18px; border-left: 2px solid var(--neon); padding: 4px 0 4px 16px; max-width: 60ch; }
+.self p { color: var(--text); font-weight: 300; }
+.grade.miss, .miss { color: var(--red); }
+.dots i.miss { background: var(--red); opacity: .6; }
+.paste { width: 100%; background: transparent; color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 14px; font: 300 15px var(--font); resize: vertical; margin-top: 18px; }
+.paste:focus { outline: none; border-color: var(--neon); }
+.table-wrap { overflow-x: auto; margin-top: 12px; }
+.rtable { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.rtable th { text-align: left; font-weight: 400; color: var(--muted); font-size: 13px; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); }
+.rtable td { padding: 10px 10px 10px 0; border-bottom: 1px solid var(--line); }
+.rtable tr.flag td:last-child { color: var(--amber); }
+.rtable tbody tr:first-child td { color: var(--neon); }
+.hotbox h2 { font-size: 21px; }
+.hot-res { min-height: 28px; margin-top: 10px; font-size: 18px; font-weight: 500; }
+.hot-res.c { color: #60a5fa; } .hot-res.w { color: var(--amber); } .hot-res.h { color: #f97316; }
+
+.xt-h { color: var(--neon); font-weight: 500; }

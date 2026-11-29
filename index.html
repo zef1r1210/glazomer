@@ -6,6 +6,10 @@
 <title>Интеллектуальный глазомер в математике</title>
 <meta name="description" content="Представьте ответ, не считая. Тренажёр, задача дня и соревнование по методу П. С. Панкова. Русский, кыргызча, English.">
 <meta name="color-scheme" content="dark light">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <meta property="og:title" content="Интеллектуальный глазомер в математике">
 <meta property="og:description" content="Представьте ответ, не считая. Метод П. С. Панкова. Русский · Кыргызча · English">
 <meta property="og:image" content="https://zef1r1210.github.io/glazomer/og.png">
@@ -66,9 +70,14 @@
       <button class="mode" data-mode="learn"><h3 data-i="learnH"></h3><p data-i="learnP"></p><div class="go" data-i="learnGo"></div></button>
       <button class="mode" data-mode="contest"><h3 data-i="contestH"></h3><p data-i="contestP"></p><div class="go" data-i="contestGo"></div></button>
     </div>
+    <section class="try hotbox" aria-labelledby="hotH">
+      <div class="row" style="justify-content:space-between;align-items:baseline"><h2 id="hotH" data-i="hotH"></h2><button class="link" id="hotNew" data-i="newPic"></button></div>
+      <p class="note" data-i="hotP" style="margin-bottom:14px"></p>
+      <canvas id="hot" style="cursor:none"></canvas>
+      <div class="hot-res" id="hotRes" aria-live="polite"></div>
+    </section>
     <section class="about" id="about" aria-labelledby="aboutH">
       <div class="row" style="justify-content:space-between;align-items:baseline"><h2 id="aboutH" data-i="aboutH"></h2><button class="link" id="introAgain" data-i="introAgain"></button></div>
-      <figure class="author" id="authorFig" hidden><img src="pankov.jpg" alt="" width="96" height="96"><figcaption><b data-i="authorName"></b><span data-i="authorRole"></span></figcaption></figure>
       <div id="aboutBody"></div>
     </section>
     <section style="margin-top:44px">
@@ -76,17 +85,20 @@
       <div class="spark" id="spark"></div>
       <ul class="hist" id="hist"></ul>
       <div class="empty" id="histEmpty" data-i="histEmpty"></div>
+      <div class="row" style="margin-top:16px"><button class="btn plain sm" id="exportBtn" data-i="exportBtn"></button><button class="btn plain sm" id="importBtn" data-i="importBtn"></button><input type="file" id="importFile" accept="application/json,.json" hidden><span class="note" id="importMsg" hidden></span></div>
     </section>
   </main>
 
   <main id="sSetup" class="screen" hidden>
     <section style="padding-top:48px"><h1 id="setupTitle"></h1><p class="lead" id="setupLead"></p></section>
     <div class="field" id="fName" hidden><label for="nameIn" data-i="name"></label><input class="text-in" id="nameIn" maxlength="40" autocomplete="name" data-ph="namePh"></div>
-    <div class="field" id="fCode" hidden><label for="codeIn" data-i="code"></label><input class="text-in" id="codeIn" maxlength="24" autocomplete="off" data-ph="codePh"><div class="note" data-i="codeNote"></div></div>
+    <div class="field" id="fCode" hidden><label for="codeIn" data-i="code"></label><input class="text-in" id="codeIn" maxlength="24" autocomplete="off" data-ph="codePh"><div class="note" data-i="codeNote"></div><div class="warn" id="retryWarn" data-i="retryWarn" hidden></div>
+      <button class="link teacher-link" id="teacherBtn" data-i="teacherBtn"></button></div>
     <div class="field"><div class="flbl" data-i="topics"></div>
       <div class="chips" id="topics">
         <label class="chip"><input type="checkbox" value="eye" checked><span><span data-i="tEye"></span><small data-i="tEyeS"></small></span></label>
         <label class="chip"><input type="checkbox" value="mind" checked><span><span data-i="tMind"></span><small data-i="tMindS"></small></span></label>
+        <label class="chip"><input type="checkbox" value="phys" checked><span><span data-i="tPhys"></span><small data-i="tPhysS"></small></span></label>
         <label class="chip" id="chipOnce"><input type="checkbox" value="once" checked><span><span data-i="tOnce"></span><small data-i="tOnceS"></small></span></label>
       </div></div>
     <div class="field"><div class="flbl" data-i="howMany"></div>
@@ -94,6 +106,11 @@
         <label class="chip"><input type="radio" name="cnt" value="5"><span>5</span></label>
         <label class="chip"><input type="radio" name="cnt" value="10" checked><span>10</span></label>
         <label class="chip"><input type="radio" name="cnt" value="15"><span>15</span></label>
+      </div></div>
+    <div class="field"><div class="flbl" data-i="fmtH"></div>
+      <div class="chips" id="fmts">
+        <label class="chip"><input type="radio" name="fmt" value="num" checked><span><span data-i="fmtNum"></span><small data-i="fmtNumS"></small></span></label>
+        <label class="chip"><input type="radio" name="fmt" value="int"><span><span data-i="fmtInt"></span><small data-i="fmtIntS"></small></span></label>
       </div></div>
     <div class="estimate" id="estimate"></div>
     <div class="warn" id="setupWarn" data-i="pickTopic" hidden></div>
@@ -104,6 +121,7 @@
     <div class="progress"><span id="pLbl"></span><span id="pMode"></span></div>
     <div class="dots" id="dots"></div>
     <div class="kind" id="kind"></div>
+    <div class="exbox" id="exBox" hidden><div class="lbl" data-i="example"></div><canvas id="exCv"></canvas><p id="exTxt"></p></div>
     <div class="task" id="task"></div>
     <canvas id="cv" hidden></canvas>
     <div id="answerZone">
@@ -113,6 +131,11 @@
         <input type="text" id="ans" inputmode="decimal" autocomplete="off" placeholder="?" data-aria="answerAria">
         <span class="unit" id="unit"></span>
         <button class="send" id="sendBtn" data-i="answer"></button>
+      </div>
+      <div class="answer int" id="intRow" hidden>
+        <span class="unit" data-i="from"></span><input type="text" id="ansLo" inputmode="decimal" autocomplete="off" placeholder="?">
+        <span class="unit" data-i="to"></span><input type="text" id="ansHi" inputmode="decimal" autocomplete="off" placeholder="?">
+        <span class="unit" id="unit2"></span><button class="send" id="sendBtn2" data-i="answer"></button>
       </div>
       <button class="btn" id="clickSend" style="margin-top:16px" data-i="answerBtn" hidden></button>
       <div class="hint" id="hint"></div>
@@ -124,8 +147,8 @@
       <div class="nums">
         <div><span data-i="exact"></span><strong id="rX0"></strong></div>
         <div><span data-i="yours"></span><strong id="rX"></strong></div>
-        <div><span>|X − X₀|</span><strong id="rAbs"></strong></div>
-        <div><span data-i="error"></span><strong id="rRel"></strong></div>
+        <div><span id="lAbs">|X − X₀|</span><strong id="rAbs"></strong></div>
+        <div><span id="lRel" data-i="error"></span><strong id="rRel"></strong></div>
       </div>
       <div id="scale" class="scale"></div>
       <div class="solve">
@@ -137,7 +160,7 @@
         </div>
         <div class="solve-pic" id="xHost"></div>
       </div>
-      <div class="row" style="margin-top:22px"><button class="btn" id="nextBtn"></button></div>
+      <div class="row" style="margin-top:22px"><button class="btn" id="nextBtn"></button><button class="btn plain" id="sameBtn" data-i="sameAgain"></button></div>
     </section>
   </main>
 
@@ -147,6 +170,8 @@
       <h1 id="finGrade"></h1>
       <div class="final-score"><span class="big" id="finPts"></span><span class="of" id="finOf"></span></div>
       <div class="emoline" id="finEmo"></div>
+      <div class="warn" id="finFlags" hidden></div>
+      <div class="self" id="finSelf" hidden></div>
       <div class="grid4" style="margin-top:22px">
         <div><b id="finExc"></b><span data-i="excWord"></span></div>
         <div><b id="finAvg"></b><span data-i="avgErr"></span></div>
@@ -156,6 +181,14 @@
     </section>
     <div class="row"><button class="btn" id="shareBtn" data-i="share"></button><button class="btn plain" id="againBtn" data-i="again"></button><span class="copied" id="copied" data-i="copied" hidden></span></div>
     <section style="margin-top:42px"><h2 data-i="reviewH"></h2><p class="note" data-i="reviewNote"></p><ul class="review" id="review"></ul></section>
+  </main>
+
+  <main id="sTeacher" class="screen" hidden>
+    <section style="padding-top:48px"><h1 data-i="teacherH"></h1><p class="lead" data-i="teacherP"></p></section>
+    <textarea class="paste" id="teacherIn" rows="7" data-ph="teacherPh"></textarea>
+    <div class="row" style="margin-top:12px;justify-content:space-between"><span class="note" id="teacherFound"></span><button class="btn sm" id="copyTable" data-i="copyTable" hidden></button></div>
+    <div class="table-wrap"><table class="rtable" id="teacherTable" hidden></table></div>
+    <div class="row" style="margin-top:22px"><button class="btn plain" id="teacherBack" data-i="back"></button></div>
   </main>
 
   <footer data-i="footer"></footer>

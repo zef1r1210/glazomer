@@ -93,12 +93,45 @@ const STR = {
   footer: ["Метод и задачи: П. С. Панков, «Independent Learning for Open Society», Фонд «Сорос-Кыргызстан», 1996. Программа: Изабелла Жусупова.", "Ыкма жана маселелер: П. С. Панков, «Independent Learning for Open Society», «Сорос-Кыргызстан» фонду, 1996. Программа: Изабелла Жусупова.", "Method and problems: P. S. Pankov, “Independent Learning for Open Society”, Soros Foundation Kyrgyzstan, 1996. Program: Izabella Zhusupova."],
   themeAria: ["Сменить тему", "Теманы алмаштыруу", "Switch theme"], langAria: ["Язык", "Тил", "Language"],
   kyNote: ["", "Кыргызча котормо даярдалып жатат — ката көрсөңүз, бизге жазыңыз.", ""],
+  // --- v6 ---
+  fmtH: ["Формат ответа", "Жооптун түрү", "Answer format"],
+  fmtNum: ["Одно число", "Бир сан", "One number"], fmtNumS: ["как обычно", "адаттагыдай", "as usual"],
+  fmtInt: ["Интервал «от — до»", "Аралык «...дан ...га чейин»", "Interval “from — to”"], fmtIntS: ["узнаете, верно ли оцениваете себя", "өзүңүздү туура баалаганыңызды билесиз", "find out if you judge yourself well"],
+  from: ["от", "...дан", "from"], to: ["до", "...га чейин", "to"],
+  hintInt: ["Введите границы, между которыми точно лежит ответ. Чем уже интервал, тем выше оценка, но если ответ не внутри — минус балл.", "Жооп сөзсүз жата турган чектерди жазыңыз. Аралык канча тар болсо, баа ошончо жогору, бирок жооп ичинде болбосо — бир упай кемийт.", "Enter bounds the answer surely lies between. The narrower, the higher the mark — but if the answer is outside, you lose a point."],
+  inside: ["✓ внутри", "✓ ичинде", "✓ inside"], outside: ["✗ мимо", "✗ сыртта", "✗ outside"], widthW: ["Ширина", "Туурасы", "Width"], hitW: ["Попадание", "Тийүү", "Hit"],
+  miss: ["Мимо интервала", "Аралыктан тышкары", "Missed the interval"],
+  selfOver: ["Вы переоцениваете себя: интервалы слишком узкие, и ответ часто оказывается снаружи.", "Сиз өзүңүздү ашыкча баалайсыз: аралыктар өтө тар, жооп көп учурда сыртта калат.", "You overestimate yourself: your intervals are too narrow and often miss."],
+  selfUnder: ["Вы недооцениваете себя: ответ всегда внутри, интервалы можно смело сужать.", "Сиз өзүңүздү жетишсиз баалайсыз: жооп дайыма ичинде, аралыктарды тарыта берсеңиз болот.", "You underestimate yourself: the answer is always inside — you can narrow your intervals."],
+  selfOk: ["Самооценка точная: интервалы узкие и почти всегда верные.", "Өзүн-өзү баалоо так: аралыктар тар жана дээрлик дайыма туура.", "Accurate self-assessment: narrow intervals that are almost always right."],
+  selfH: ["Самооценка", "Өзүн-өзү баалоо", "Self-assessment"],
+  retryWarn: ["С этим кодом и именем на этом устройстве уже есть результат. Новая попытка будет помечена как повторная.", "Бул код жана ат менен бул түзмөктө жыйынтык бар. Жаңы аракет кайталанган деп белгиленет.", "This device already has a result for this code and name. A new attempt will be marked as a retry."],
+  retryMark: ["повторная попытка", "кайталанган аракет", "retry"], leftPage: ["уходил(а) со страницы: {n}", "барактан чыккан: {n}", "left the page: {n}"],
+  leftWarn: ["Вы ушли со страницы — это будет видно учителю.", "Сиз барактан чыктыңыз — муну мугалим көрөт.", "You left the page — your teacher will see this."],
+  resCode: ["Код результата для учителя", "Мугалим үчүн жыйынтык коду", "Result code for the teacher"],
+  teacherBtn: ["Я учитель: собрать результаты", "Мен мугалиммин: жыйынтыктарды чогултуу", "I'm a teacher: collect results"],
+  teacherH: ["Результаты класса", "Класстын жыйынтыктары", "Class results"],
+  teacherP: ["Попросите учеников нажать «Поделиться результатом» и прислать текст в общий чат. Скопируйте все сообщения сразу и вставьте сюда — таблица соберётся сама.", "Окуучулардан «Жыйынтык менен бөлүшүү» баскычын басып, текстти жалпы чатка жөнөтүүнү сураныңыз. Бардык билдирүүлөрдү бир жолу көчүрүп, бул жерге коюңуз — таблица өзү түзүлөт.", "Ask students to tap “Share result” and send the text to a group chat. Copy all the messages at once and paste them here — the table builds itself."],
+  teacherPh: ["Вставьте сюда сообщения учеников…", "Окуучулардын билдирүүлөрүн бул жерге коюңуз…", "Paste students' messages here…"],
+  colPlace: ["Место", "Орун", "Place"], colName: ["Имя", "Аты", "Name"], colPts: ["Баллы", "Упайлар", "Points"], colAvg: ["Ср. ошибка", "Орт. ката", "Avg error"], colFlags: ["Отметки", "Белгилер", "Flags"],
+  found: ["Найдено результатов: {n}", "Табылган жыйынтыктар: {n}", "Results found: {n}"], copyTable: ["Скопировать таблицу", "Таблицаны көчүрүү", "Copy table"],
+  noName: ["без имени", "атсыз", "no name"],
+  example: ["Пример", "Мисал", "Example"],
+  sameAgain: ["Ещё такую же", "Дагы ушундайды", "Another like this"],
+  kbHint: ["С клавиатуры: стрелки двигают крестик, Shift — мельче, Enter — ответить.", "Клавиатурадан: жебелер крестикти жылдырат, Shift — майдараак, Enter — жооп берүү.", "Keyboard: arrows move the cross, Shift for fine steps, Enter to answer."],
+  exportBtn: ["Сохранить в файл", "Файлга сактоо", "Save to file"], importBtn: ["Загрузить из файла", "Файлдан жүктөө", "Load from file"],
+  imported: ["Загружено результатов: {n}", "Жүктөлгөн жыйынтыктар: {n}", "Results loaded: {n}"], importBad: ["Не получилось прочитать файл — нужен файл, сохранённый этим сайтом.", "Файлды окуу мүмкүн болгон жок — бул сайт сактаган файл керек.", "Couldn't read the file — use one saved by this site."],
+  hotH: ["Для малышей: горячо — холодно", "Кичинекейлер үчүн: ысык — суук", "For little ones: hot and cold"],
+  hotP: ["Рисунок почти симметричный — одной точки не хватает. Водите пальцем: чем ближе, тем ярче рисунок. Нажмите, где точка должна быть.", "Сүрөт дээрлик симметриялуу — бир чекит жетишпейт. Манжаңызды жылдырыңыз: канча жакын болсо, сүрөт ошончо жарык. Чекит турушу керек болгон жерди басыңыз.", "The picture is almost symmetric — one dot is missing. Move your finger: the closer you are, the brighter it glows. Tap where the dot belongs."],
+  cold: ["Холодно", "Суук", "Cold"], warm: ["Теплее", "Жылыраак", "Warmer"], hot: ["Горячо!", "Ысык!", "Hot!"], foundIt: ["Нашёл! 🎉", "Таптың! 🎉", "Found it! 🎉"], newPic: ["Новый рисунок", "Жаңы сүрөт", "New picture"],
+  thNote: ["Пороги оценок для разных задач пока предварительные — их выбирали по совету статьи «под сложность задачи» и согласуют с автором.", "Ар кандай маселелер үчүн баа чектери азырынча алдын ала — алар макаланын «маселенин татаалдыгына жараша» деген кеңеши боюнча тандалган жана автор менен макулдашылат.", "Mark thresholds for different tasks are preliminary — chosen per the article's advice to fit task difficulty, and being agreed with the author."],
+  tPhys: ["Физика и статистика", "Физика жана статистика", "Physics & statistics"], tPhysS: ["камень, разброс чисел, парабола, ломаная", "таш, сандардын чачырандылыгы, парабола, сынык сызык", "stone, spread of numbers, parabola, broken line"],
   grades: [["Отлично", "Хорошо", "Удовлетворительно", "Плохо"], ["Эң жакшы", "Жакшы", "Канааттандырарлык", "Начар"], ["Excellent", "Good", "Fair", "Poor"]],
 };
-const GKEYS = ["excellent", "good", "sat", "bad"], GPTS = { excellent: 3, good: 2, sat: 1, bad: 0 }, GEMO = { excellent: "🟦", good: "⬜", sat: "🟨", bad: "🟥" };
+const GKEYS = ["excellent", "good", "sat", "bad"], GPTS = { excellent: 3, good: 2, sat: 1, bad: 0, miss: -1 }, GEMO = { excellent: "🟦", good: "⬜", sat: "🟨", bad: "🟥", miss: "⬛" };
 const LI = () => LANG === "ky" ? 1 : LANG === "en" ? 2 : 0;
 function t(key, vars) { const e = STR[key]; let s = e ? e[LI()] : key; if (vars) for (const k in vars) s = s.split("{" + k + "}").join(vars[k]); return s; }
-const gName = g => STR.grades[LI()][GKEYS.indexOf(g)];
+const gName = g => g === "miss" ? t("miss") : STR.grades[LI()][GKEYS.indexOf(g)];
 function applyStatic() {
   document.documentElement.lang = LANG;
   document.title = t("title");

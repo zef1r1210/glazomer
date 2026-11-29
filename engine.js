@@ -22,7 +22,10 @@ function parseAnswer(s) {
   return /^-?\d*\.?\d+$/.test(s) ? parseFloat(s) : NaN;
 }
 const gradeBy = (e, t) => e < t[0] ? "excellent" : e < t[1] ? "good" : e < t[2] ? "sat" : "bad";
-const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+// «день» считается по времени Бишкека (UTC+6), чтобы глазомер дня был одинаковым у всех
+const todayKey = () => { const d = new Date(Date.now() + 6 * 3600e3); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`; };
+/* Все пороги в одном месте — предварительные, согласуются с автором метода (статья, замечание 12: «по сложности задачи») */
+const CFG = { contestTime: 20, num: [0.10, 0.20, 0.40], point: [0.05, 0.10, 0.20], interval: [0.25, 0.5, 1.0], onceShare: 1 / 3 };
 const SITE = "zef1r1210.github.io/glazomer";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
