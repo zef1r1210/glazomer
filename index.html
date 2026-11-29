@@ -192,6 +192,42 @@
   .del:hover { color: var(--red); background: rgba(248,113,113,.1); }
   .empty { color: var(--muted); font-size: 15px; margin-top: 10px; }
 
+  /* интро */
+  .intro { position: fixed; inset: 0; z-index: 50; background: #000; overflow-y: auto; display: grid; place-items: center; padding: 20px; }
+  .intro-in { width: min(780px, 100%); }
+  .intro-bars { display: flex; gap: 5px; margin-bottom: 14px; }
+  .intro-bars i { flex: 1; height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; }
+  .intro-bars b { display: block; height: 100%; width: 0; background: var(--neon); box-shadow: 0 0 6px var(--neon); }
+  .intro-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  #introCv { aspect-ratio: 680 / 383; cursor: pointer; border-color: rgba(56,189,248,.25); }
+  .intro-cap { font-weight: 300; font-size: clamp(19px, 3.2vw, 26px); line-height: 1.35; margin-top: 20px; min-height: 3.2em; max-width: 40ch; }
+  .intro-cap.in { animation: appear .5s ease-out both; }
+  .intro-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+  .intro-foot .note { margin: 0; }
+
+  /* о методе */
+  .about { margin-top: 56px; scroll-margin-top: 20px; }
+  .about-lead { color: var(--muted); max-width: 62ch; margin: 12px 0 18px; }
+  .chapters details { border-top: 1px solid var(--line); }
+  .chapters details:last-child { border-bottom: 1px solid var(--line); }
+  .chapters summary { list-style: none; cursor: pointer; padding: 16px 0; font-size: 19px; display: flex; justify-content: space-between; align-items: center; }
+  .chapters summary::-webkit-details-marker { display: none; }
+  .chapters summary::after { content: "+"; color: var(--neon); font-size: 22px; font-weight: 300; transition: transform .2s; }
+  .chapters details[open] summary::after { transform: rotate(45deg); }
+  .ch { padding: 0 0 20px; max-width: 64ch; }
+  .ch p { color: var(--muted); margin-bottom: 12px; }
+  .ch b, .ch em { color: var(--text); font-weight: 500; font-style: normal; }
+  .ch blockquote { border-left: 2px solid var(--neon); padding: 6px 0 6px 18px; margin: 16px 0; font-size: 21px; font-weight: 300; color: var(--text); box-shadow: -6px 0 14px -10px var(--neon); }
+  .ticks { list-style: none; margin: 0 0 12px; }
+  .ticks li { padding: 6px 0 6px 24px; position: relative; color: var(--text); font-weight: 300; }
+  .ticks li::before { content: ""; position: absolute; left: 4px; top: 16px; width: 8px; height: 8px; border-radius: 50%; background: var(--neon); box-shadow: 0 0 6px var(--neon); }
+  .seq { margin: 0 0 14px 20px; color: var(--text); font-weight: 300; }
+  .seq li { padding: 4px 0 4px 6px; }
+  .seq li::marker { color: var(--neon); }
+  .art { margin-top: 6px; border-left: 2px solid var(--amber); padding: 4px 0 4px 18px; max-width: 64ch; }
+  .art-h { font-size: 13px; color: var(--amber); margin-bottom: 4px; }
+  .art p { color: var(--muted); font-size: 15px; font-weight: 300; }
+
   footer { margin-top: 64px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 18px; }
 
   @media (max-width: 640px) {
@@ -206,6 +242,15 @@
 </style>
 </head>
 <body>
+<div class="intro" id="intro" hidden role="dialog" aria-label="Интро: статья П. С. Панкова">
+  <div class="intro-in">
+    <div class="intro-bars" id="introBars"></div>
+    <div class="intro-top"><span class="logo">ГЛАЗОМЕР<span>.</span></span><button class="link" id="introSkip">Пропустить ✕</button></div>
+    <canvas id="introCv" aria-hidden="true"></canvas>
+    <p class="intro-cap" id="introCap" aria-live="polite"></p>
+    <div class="intro-foot"><span class="note">Нажмите на картинку справа — дальше, слева — назад</span><button class="btn" id="introStart" hidden>Попробовать</button></div>
+  </div>
+</div>
 <div class="wrap">
   <div class="top">
     <button class="logo" id="homeBtn" aria-label="На главную">ГЛАЗОМЕР<span>.</span></button>
@@ -216,6 +261,7 @@
     <section style="padding-top:56px">
       <h1>Интеллектуальный глазомер в&nbsp;математике</h1>
       <p class="lead">Условие точное, а ответ — на глаз. Времени хватит, чтобы понять задачу, но не чтобы посчитать. Ошибка показывает силу воображения.</p>
+      <div class="row" style="margin-top:22px"><button class="btn plain sm" id="introBtn">▶ Интро: откуда эта идея · 30 с</button><a class="link" href="#about">О методе</a></div>
     </section>
 
     <section class="try" aria-labelledby="tryQ">
@@ -244,25 +290,79 @@
       </button>
     </div>
 
-    <details class="about">
-      <summary>Как это работает ↓</summary>
-      <p>Метод «интеллектуального глазомера» предложил математик Павел Панков. Идея: многое полезное знание есть у нас в голове «заранее», в приближённой форме. Если не дать времени на вычисления, человеку придётся представить ответ — и разница с точным ответом покажет, насколько сильно работает этот вид воображения.</p>
-      <ol>
-        <li>Компьютер случайно выбирает данные задачи.</li>
-        <li>Вычисляет точный ответ X₀.</li>
-        <li>Показывает условие.</li>
-        <li>Ждёт ответ X: в соревновании — с таймером, в обучении — без спешки.</li>
-        <li>Сравнивает: ошибка |X − X₀| и оценка.</li>
-      </ol>
-      <p>Ошибка считается как |ln(X / X₀)| — почти то же, что обычный процент, но честно работает и для очень больших, и для очень маленьких чисел.</p>
-      <div class="grid4">
-        <div><b>🟦 Отлично</b>до 10% · 3 балла</div>
-        <div><b>⬜ Хорошо</b>10–20% · 2</div>
-        <div><b>🟨 Удовл.</b>20–40% · 1</div>
-        <div><b>🟥 Плохо</b>больше 40% · 0</div>
+    <section class="about" id="about" aria-labelledby="aboutH">
+      <div class="row" style="justify-content:space-between;align-items:baseline">
+        <h2 id="aboutH">О методе</h2>
+        <button class="link" id="introAgain">Смотреть интро · 30 с</button>
       </div>
-      <p>Задачи бывают <b style="color:var(--text);font-weight:500">случайные</b> — у них каждый раз новые данные, их можно давать на соревновании, — и <b style="color:var(--text);font-weight:500">одноразовые</b>: красивые задачи с одним ответом (шар в кубе). Их легко запомнить, поэтому они только в обучении.</p>
-    </details>
+      <p class="about-lead">В 1996 году математик Павел Сергеевич Панков опубликовал в сборнике фонда «Сорос-Кыргызстан» статью «Independent Learning for Open Society». Ниже — её главные идеи, на которых построен этот сайт.</p>
+
+      <div class="chapters">
+        <details open>
+          <summary><span>Зачем это нужно</span></summary>
+          <div class="ch">
+            <p>Каждый предмет в школе приходит вместе со своими обозначениями и терминами. Автор замечает три проблемы. Ученики путают содержание предмета с его формой и не видят, где это пригодится в жизни. Многих способных людей пугают сами обозначения, и они даже не пробуют учиться. А те, кто лучше знает язык обучения, получают преимущество над остальными.</p>
+            <p>Поэтому он предлагает <em>независимое обучение</em>: учить и проверять так, чтобы как можно меньше зависеть от языка и условных значков. Важно, что метод не заменяет обычную школу, а делает её разнообразнее и интереснее.</p>
+          </div>
+        </details>
+        <details>
+          <summary><span>Главная гипотеза</span></summary>
+          <div class="ch">
+            <p>Обычно науку связывают с жизнью так: берут известную формулу и решают ей реальную задачу. Панков предлагает обратное — использовать жизненный опыт, чтобы учить науку. Идея восходит к «опережающему обучению» психолога Льва Выготского.</p>
+            <blockquote>Многое по-настоящему полезное знание уже есть у нас в голове — «заранее», хотя и в приближённой форме.</blockquote>
+            <p>Пример из статьи: какую часть куба занимает вписанный шар? Инженеры и опытные рабочие обычно говорят «половина» — и почти попадают (точно π/6 ≈ 0,52). Студенты, знающие формулы, чаще отвечают от 2/3 до 9/10.</p>
+          </div>
+        </details>
+        <details>
+          <summary><span>Что такое задача на глазомер</span></summary>
+          <div class="ch">
+            <p>По определению из статьи, у такой задачи:</p>
+            <ul class="ticks">
+              <li>условие строгое, а ответ может быть только приближённым;</li>
+              <li>пользоваться ничем нельзя — ни калькулятором, ни бумагой, ни справочником;</li>
+              <li>на ответ около 20–30 секунд, чтобы не успеть посчитать в уме.</li>
+            </ul>
+            <p>Условие и ответ бывают в трёх формах: <b>словами</b> (название, обозначение), <b>числом</b> или — лучше всего — <b>рисунком</b>. На этом сайте есть все виды: «рисунок → число» (угол, площадь), «рисунок → рисунок» (центр масс), «слова → число» (уравнение, шар в кубе).</p>
+            <p>Автор советует объяснять задачу примером, а не длинным текстом, а новые термины давать в момент успеха: «Поздравляем! Вы почти точно нашли площадь фигуры». Так новое слово связывается с приятным чувством.</p>
+          </div>
+        </details>
+        <details>
+          <summary><span>Как оценивается ответ</span></summary>
+          <div class="ch">
+            <div class="grid4">
+              <div><b>Отлично</b>ошибка до 10%</div>
+              <div><b>Хорошо</b>10–20%</div>
+              <div><b>Удовл.</b>20–40%</div>
+              <div><b>Плохо</b>больше 40%</div>
+            </div>
+            <p>Обычная относительная ошибка — |1 − X/X₀|. Автор предлагает другую: <b>|ln(X/X₀)|</b>. Рядом с правильным ответом они почти совпадают, но логарифм честно работает для любых положительных чисел: ответ «в 10 раз больше» и «в 10 раз меньше» наказывается одинаково.</p>
+            <p>Если ответ заведомо невозможен — например, среднее меньше самого маленького числа или сторона треугольника длиннее суммы двух других, — оценка «плохо» в любом случае. Если ответ — точка на рисунке, считается расстояние до правильной точки.</p>
+          </div>
+        </details>
+        <details>
+          <summary><span>Для учителя: урок с глазомером</span></summary>
+          <div class="ch">
+            <p>В статье описан урок, который занимает всего пару минут в начале и в конце:</p>
+            <ol class="seq">
+              <li>«Закройте глаза. Представьте… Сколько? Запишите и покажите». Любой разумный ответ показывает, что ученик готов к теме.</li>
+              <li>Ученики спрашивают: «А кто прав?» — «Чтобы узнать, нужно выучить закон…»</li>
+              <li>Учитель строго объясняет формулу.</li>
+              <li>В конце урока класс считает точный ответ.</li>
+              <li>Все возвращаются к своим записям, и учитель объявляет чемпиона глазомера.</li>
+            </ol>
+            <p>Из опыта автора: чемпионом часто становится «слабый» ученик, потому что «отличники», несмотря на запрет, пытаются что-то считать. После этого чемпион обычно начинает учиться лучше. Автор советует использовать метод редко, 4–5 раз в год.</p>
+            <p>На этом сайте для класса есть режим «Соревнование»: учитель придумывает код варианта, у всех с этим кодом будут одинаковые задачи.</p>
+          </div>
+        </details>
+        <details>
+          <summary><span>История</span></summary>
+          <div class="ch">
+            <p>Впервые такие задачи дали как дополнительное неофициальное соревнование на XXI Всесоюзной математической олимпиаде школьников во Фрунзе (так тогда назывался Бишкек) в 1987 году. Участникам и руководителям команд метод понравился.</p>
+            <p>Источник: P. S. Pankov. Independent Learning for Open Society // Сборник по итогам семинаров программы «Поддержка высшего образования». — Фонд «Сорос-Кыргызстан», Бишкек, 1996. — Вып. 3, с. 27–38.</p>
+          </div>
+        </details>
+      </div>
+    </section>
 
     <section style="margin-top:44px">
       <div class="row" style="justify-content:space-between">
@@ -343,6 +443,7 @@
       <div id="scale" class="scale"></div>
       <div class="lbl" style="margin-top:26px">Как решить точно</div>
       <ol class="steps" id="explain"></ol>
+      <div class="art" id="art"></div>
       <div id="xHost"></div>
       <div class="row" style="margin-top:22px"><button class="btn" id="nextBtn">Дальше</button></div>
     </section>
@@ -404,7 +505,7 @@ const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${Stri
 const SITE = "zef1r1210.github.io/glazomer";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const NEON = "#38bdf8", WHITE = "#e9f3ff", MUTED = "#7d8ea3", MINT = "#6ee7b7", AMBER = "#fbbf24", DIM = "#3a4656";
+const NEON = "#38bdf8", WHITE = "#e9f3ff", MUTED = "#7d8ea3", MINT = "#6ee7b7", AMBER = "#fbbf24", RED = "#f87171", DIM = "#3a4656";
 const W = 680;
 function prep(el, h) {
   const dpr = window.devicePixelRatio || 1;
@@ -791,7 +892,8 @@ const sideSquare = (g, cx, cy, S) => { g.strokeStyle = WHITE; g.lineWidth = 1.5;
 const sideCircle = (g, cx, cy, S) => { glow(g, NEON, 8); circ(g, cx, cy, S, NEON, "rgba(56,189,248,.12)"); noGlow(g); };
 const ringOuter = (cx, cy, R) => ({ inOuter: (x, y) => Math.hypot(x - cx, y - cy) <= R, drawOuter: g => { g.strokeStyle = WHITE; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke(); } });
 const ONCE = [
-  { q: "Какую часть объёма куба занимает вписанный в него <b>шар</b>?", X0: Math.PI / 6,
+  { q: "Какую часть объёма куба занимает вписанный в него <b>шар</b>?", X0: Math.PI / 6, term: "отношение объёма шара к объёму куба",
+    art: "Пример 18 статьи. Автор пишет, что правильный «глазомерный» ответ ½ обычно дают инженеры и квалифицированные рабочие, а студенты отвечают от 2/3 до 9/10. Задача без вариантов, поэтому в статье она только для урока, не для теста.",
     st: [["Шар касается всех шести граней, поэтому его диаметр равен ребру куба.", "2r = a"], ["Объёмы.", "V шара = (4/3)π(a/2)³ = πa³/6     V куба = a³"], ["Отношение.", "π/6 ≈ 0,524"], ["Интересно: инженеры обычно отвечают «половина», школьники — от 2/3 до 9/10.", null]],
     x: h => slices(h, { X0: Math.PI / 6, side: (g, cx, cy, S) => { sideSquare(g, cx, cy, S); sideCircle(g, cx, cy, S); }, cut: t => ({ outer: ["square", 1], inner: ["circle", Math.sqrt(Math.max(0, 1 - t * t))] }) }) },
   { q: "Какую часть площади квадрата занимает вписанный в него <b>круг</b>?", X0: Math.PI / 4,
@@ -822,8 +924,19 @@ const ONCE = [
     x: h => montecarlo(h, (cx, cy, R) => { const oy = cy + R * 0.15, P = regular(3, R, Math.PI / 2, cx, oy), r = R / 2; return { X0: Math.PI / (3 * s3), inOuter: (x, y) => inPoly(x, y, P), inInner: (x, y) => Math.hypot(x - cx, y - oy) <= r,
       drawOuter: g => poly(g, P, WHITE, null, 2), drawInner: g => { glow(g, NEON, 8); circ(g, cx, oy, r, NEON); noGlow(g); } }; }) },
 ];
-const ONCE_TASKS = ONCE.map(t => ({ topic: "once", name: "Одноразовая задача", gen: () => ({ text: t.q + " Ответ — число от 0 до 1.", unit: "", X0: t.X0, impossible: x => x <= 0 || x >= 1, steps: t.st, explore: t.x }) }));
+const ONCE_TASKS = ONCE.map(t => ({ topic: "once", name: "Одноразовая задача", gen: () => ({ text: t.q + " Ответ — число от 0 до 1.", unit: "", X0: t.X0, impossible: x => x <= 0 || x >= 1, steps: t.st, explore: t.x, term: t.term || "отношение", art: t.art || "Этой задачи нет в статье: она придумана по образцу примера 18 (шар в кубе) — красивое отношение с одним ответом. Поэтому, как и пример 18, она только для обучения." }) }));
 
+const ART = {
+  segment: "Пример 6 — задача «Стрелки». Автор пишет, что это единственная задача такого типа, которую он нашёл в литературе: на отрезке [0, 1] стоит кружок, нужно назвать дробь, где он находится.",
+  angle: "Пример 8 — гониометрия, измерение углов на глаз. В статье ученику сначала показывают образцы: угол 10° и угол 90°.",
+  area: "Пример 13 — площадь сложной фигуры через сравнение с маленьким квадратом. Мы сравниваем с прямоугольником, потому что автор предупреждает: на разных экранах фигуры разного размера, а отношение площадей от экрана не зависит.",
+  mass: "Пример 25 (раздел «Физика») — центр масс 3–10 случайных точек. Ответ — точка на рисунке, поэтому оценка зависит от расстояния до правильной точки.",
+  triangle: "Пример 17 — теорема косинусов. На уроке автор предлагает: «Представьте треугольник со сторонами 10 и 20 и углом 120° между ними». Любой ответ от 21 до 29 показывает, что ученик готов учить саму теорему.",
+  cubic: "Пример 16 — «послеформульное» решение уравнений: x³ + x = 20, ответ около 2,6. Автор замечает, что «отличники» пытаются свести его к квадратному уравнению — напрасно.",
+  average: "Пример 23 (раздел «Статистика»). Числа специально подобраны так, чтобы среднее было далеко от середины между наименьшим и наибольшим. Ответ меньше наименьшего или больше наибольшего — «невозможный», оценка «плохо».",
+};
+const TERM = { segment: "положение точки на отрезке", angle: "величину угла в градусах", area: "площадь фигуры", mass: "центр масс", triangle: "третью сторону по теореме косинусов", cubic: "корень уравнения", average: "среднее арифметическое" };
+function renderArt(el, text) { el.innerHTML = ""; if (!text) return; const h = document.createElement("div"); h.className = "art-h"; h.textContent = "Из статьи П. С. Панкова"; const p = document.createElement("p"); p.textContent = text; el.append(h, p); }
 // Шаги решения
 function renderSteps(el, steps) {
   el.innerHTML = "";
@@ -995,7 +1108,7 @@ function submit(timeUp = false) {
   const secs = (performance.now() - S.tStart) / 1000;
   $("ans").disabled = true; $("sendBtn").disabled = true; $("clickSend").disabled = true;
   const r = evaluate(timeUp);
-  S.results.push({ name: S.def.name, text: S.cur.text.replace(/<[^>]+>/g, ""), cur: S.cur, secs, ...r });
+  S.results.push({ key: S.def.key, name: S.def.name, text: S.cur.text.replace(/<[^>]+>/g, ""), cur: S.cur, secs, ...r });
 
   if (S.mode !== "learn") {
     $("accepted").hidden = false; $("accepted").textContent = timeUp ? "Время вышло" : "Ответ принят";
@@ -1009,9 +1122,9 @@ function submit(timeUp = false) {
   paintDots();
   $("tl").textContent = `Ответ за ${secs.toFixed(1).replace(".", ",")} с`;
   $("grade").textContent = r.note || GRADES[r.g][0]; $("grade").className = "grade " + r.g;
-  $("congrats").textContent = r.g === "excellent" ? "Поздравляем! Ваш глазомер почти точно попал в ответ." : "";
+  $("congrats").textContent = r.g === "excellent" ? `Поздравляем! Вы почти точно нашли ${S.cur.term || TERM[S.def.key] || "ответ"}.` : "";
   $("rX0").textContent = r.X0s; $("rX").textContent = r.Xs; $("rAbs").textContent = r.absS; $("rRel").textContent = Number.isFinite(r.err) ? pct(r.err) : "—";
-  renderSteps($("explain"), S.cur.steps);
+  renderSteps($("explain"), S.cur.steps); renderArt($("art"), S.cur.art || ART[S.def.key]);
   if (S.def.type !== "point") errScale($("scale"), r.X, S.cur.X0, S.cur.unit); else $("scale").innerHTML = "";
   if (S.cur.explore) S.cur.explore($("xHost"));
   $("nextBtn").textContent = S.i + 1 < S.queue.length ? "Дальше" : "Итог";
@@ -1049,8 +1162,8 @@ function showFinal(f, withReview) {
     const li = document.createElement("li");
     li.innerHTML = `<details><summary><span class="n">${i + 1}</span><span class="t">${r.name}<small>X₀ ${r.X0s} · ваш ${r.Xs}</small></span>
       <span class="e">${Number.isFinite(r.err) ? pct(r.err) : "—"}</span><span class="g ${r.g}">${GRADES[r.g][2]} ${r.note || GRADES[r.g][0]}</span></summary>
-      <div class="body"><p></p><ol class="steps"></ol><div class="xh"></div></div></details>`;
-    li.querySelector("p").textContent = r.text; renderSteps(li.querySelector(".steps"), r.cur.steps);
+      <div class="body"><p></p><ol class="steps"></ol><div class="art"></div><div class="xh"></div></div></details>`;
+    li.querySelector("p").textContent = r.text; renderSteps(li.querySelector(".steps"), r.cur.steps); renderArt(li.querySelector(".art"), r.cur.art || ART[r.key]);
     const det = li.querySelector("details");
     det.addEventListener("toggle", () => { if (det.open && r.cur.explore && !det.dataset.done) { det.dataset.done = 1; r.cur.explore(li.querySelector(".xh")); } });
     review.appendChild(li);
@@ -1106,6 +1219,130 @@ $("clickSend").onclick = () => submit();
 $("ans").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
 $("clearBtn").onclick = () => { if (confirm("Удалить всю историю?")) { history = []; saveHist(); renderHome(); } };
 tryNew(); renderHome();
+/* =========================================================
+   Интро: короткий ролик о статье (7 сцен, ~32 с). Тап справа — дальше, слева — назад.
+   ========================================================= */
+const ease = t => t < 0 ? 0 : t > 1 ? 1 : 1 - Math.pow(1 - t, 3);
+const seg = (t, a, b) => ease((t - a) / (b - a));
+const INTRO = [
+  { dur: 5200, cap: "1996 год. Математик Павел Панков пишет статью о том, как учить без лишних формул и обозначений.",
+    draw(g, t) {
+      const H = 383, a = seg(t, 0, .35);
+      g.globalAlpha = a; g.fillStyle = "#05090f"; g.strokeStyle = "rgba(56,189,248,.5)"; g.lineWidth = 1.5;
+      const x0 = 190, y0 = 30 + (1 - a) * 20, w = 300, h = 320;
+      g.fillRect(x0, y0, w, h); g.strokeRect(x0, y0, w, h);
+      txt(g, "INDEPENDENT LEARNING", x0 + w / 2, y0 + 46, { size: 21, c: WHITE, w: 600 });
+      txt(g, "for OPEN SOCIETY", x0 + w / 2, y0 + 74, { size: 21, c: WHITE, w: 600 });
+      txt(g, "P. S. Pankov", x0 + w / 2, y0 + 104, { size: 18, c: NEON });
+      for (let i = 0; i < 12; i++) { const p = seg(t, .25 + i * .04, .45 + i * .04), lw = (i % 4 === 3 ? 110 : 170) * p;
+        g.fillStyle = "rgba(125,142,163,.5)"; g.fillRect(x0 + 30, y0 + 130 + i * 14, lw * 1.35, 3); }
+      g.globalAlpha = 1;
+      const b = seg(t, .55, .8); g.globalAlpha = b;
+      txt(g, "1996", 95, 190, { size: 54, c: NEON, w: 300 }); txt(g, "Бишкек", 95, 230, { size: 25 });
+      txt(g, "Сорос-", 590, 180, { size: 25 }); txt(g, "Кыргызстан", 590, 214, { size: 25 });
+      g.globalAlpha = 1;
+    } },
+  { dur: 5200, cap: "Его гипотеза: многое полезное знание уже есть у нас в голове — пусть и в приближённой форме.",
+    draw(g, t) {
+      const cx = 340, cy = 190;
+      for (let i = 0; i < 70; i++) {
+        const ang = i * 2.399, r0 = 60 + (i * 37 % 140), p = seg(t, i / 140, .55 + i / 140);
+        const r = r0 * (1 - p) + (46 + (i % 5) * 3) * p, x = cx + r * Math.cos(ang + t * 1.2), y = cy + r * Math.sin(ang + t * 1.2) * .9;
+        dot(g, x, y, 2.6, i % 3 ? NEON : WHITE, 8);
+      }
+      const q = seg(t, .55, .85);
+      glow(g, NEON, 24 * q); g.strokeStyle = `rgba(56,189,248,${q})`; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, 62, 0, 7); g.stroke(); noGlow(g);
+      g.globalAlpha = q; txt(g, "≈", cx, cy + 16, { size: 52, c: WHITE, w: 300 }); g.globalAlpha = 1;
+    } },
+  { dur: 6500, cap: "Пример из статьи: какую часть куба занимает вписанный шар? Инженеры отвечают «половина», студенты — от 2/3 до 9/10.",
+    draw(g, t) {
+      const cx = 230, cy = 190, S = 120 * seg(t, 0, .25);
+      g.strokeStyle = WHITE; g.lineWidth = 1.5; g.strokeRect(cx - S, cy - S, 2 * S, 2 * S);
+      const k = S * .35; g.strokeStyle = "rgba(233,243,255,.35)"; g.beginPath(); g.moveTo(cx - S, cy - S); g.lineTo(cx - S + k, cy - S - k * .7); g.lineTo(cx + S + k, cy - S - k * .7); g.lineTo(cx + S, cy - S); g.moveTo(cx + S + k, cy - S - k * .7); g.lineTo(cx + S + k, cy + S - k * .7); g.lineTo(cx + S, cy + S); g.stroke();
+      const r = S * seg(t, .12, .35);
+      const gr = g.createRadialGradient(cx - r * .35, cy - r * .35, r * .1, cx, cy, r || 1); gr.addColorStop(0, "rgba(125,211,252,.55)"); gr.addColorStop(1, "rgba(56,189,248,.08)");
+      g.fillStyle = gr; glow(g, NEON, 14); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.strokeStyle = NEON; g.lineWidth = 2; g.stroke(); noGlow(g);
+      const rows = [["инженеры", "½", WHITE, .38], ["студенты", "⅔ … ⁹⁄₁₀", AMBER, .52], ["точно", "π/6 ≈ 0,52", MINT, .7]];
+      rows.forEach(([l, v, c, s], i) => { const a = seg(t, s, s + .1); g.globalAlpha = a; txt(g, l, 410, 110 + i * 95, { size: 25, align: "left" }); txt(g, v, 410, 152 + i * 95, { size: 42, c, align: "left", w: i === 2 ? 500 : 300 }); g.globalAlpha = 1; });
+    } },
+  { dur: 5000, cap: "Условие строгое, а ответ — на глаз. 20–30 секунд хватает, чтобы понять задачу, но не чтобы посчитать.",
+    draw(g, t) {
+      const cx = 340, cy = 185, R = 110, left = 20 * (1 - seg(t, .1, .95));
+      g.strokeStyle = "rgba(56,189,248,.15)"; g.lineWidth = 8; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke();
+      glow(g, left < 5 ? RED : NEON, 16); g.strokeStyle = left < 5 ? RED : NEON; g.lineWidth = 8; g.beginPath(); g.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * left / 20); g.stroke(); noGlow(g);
+      txt(g, Math.ceil(left), cx, cy + 22, { size: 64, c: WHITE, w: 300 }); txt(g, "секунд", cx, cy + 52, { size: 22 });
+      ["калькулятор", "бумага", "справочник"].forEach((s, i) => { const a = seg(t, .2 + i * .1, .3 + i * .1); g.globalAlpha = a;
+        const x = [110, 575, 110][i], y = [110, 200, 290][i]; txt(g, s, x, y, { size: 25, c: MUTED }); g.strokeStyle = RED; g.lineWidth = 2; const w = s.length * 13; g.beginPath(); g.moveTo(x - w / 2, y - 6); g.lineTo(x + w / 2, y - 6); g.stroke(); g.globalAlpha = 1; });
+    } },
+  { dur: 5200, cap: "Разница с точным ответом показывает, насколько точно работает воображение. До 10% — «отлично».",
+    draw(g, t) {
+      const L = 60, R = 620, y = 200, cx = 340, sx = v => cx + v / .6 * (R - cx);
+      [[.4, .6, RED], [.2, .4, AMBER], [.1, .2, "#cbd5e1"], [0, .1, NEON]].forEach(([a, b, c]) => { g.fillStyle = c; g.fillRect(sx(a), y - 6, sx(b) - sx(a), 12); g.fillRect(sx(-b), y - 6, sx(-a) - sx(-b), 12); });
+      [["отлично", NEON], ["хорошо", "#cbd5e1"], ["удовл.", AMBER], ["плохо", RED]].forEach(([s, c], i) => { const x = 95 + i * 150; g.fillStyle = c; g.fillRect(x - 46, y + 82, 12, 12); txt(g, s, x - 28, y + 94, { size: 22, c: MUTED, align: "left" }); });
+      g.strokeStyle = MINT; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, y - 26); g.lineTo(cx, y + 18); g.stroke(); txt(g, "X₀", cx, y - 34, { size: 28, c: MINT });
+      const p = seg(t, .1, .8), v = .52 * (1 - p) * Math.cos(p * 9) * .9 + .04 * p;
+      glow(g, AMBER, 14); g.fillStyle = "#000"; g.strokeStyle = AMBER; g.lineWidth = 3; g.beginPath(); g.arc(sx(v), y, 10, 0, 7); g.fill(); g.stroke(); noGlow(g);
+      txt(g, "X", sx(v), y + 40, { size: 25, c: AMBER });
+      g.globalAlpha = seg(t, .75, .9); txt(g, "|ln(X / X₀)|", cx, 110, { size: 42, c: WHITE, w: 300 }); g.globalAlpha = 1;
+    } },
+  { dur: 5000, cap: "Впервые такие задачи дали на XXI Всесоюзной математической олимпиаде во Фрунзе — нынешнем Бишкеке — в 1987 году.",
+    draw(g, t) {
+      const a = seg(t, 0, .3); g.globalAlpha = a;
+      glow(g, NEON, 20); txt(g, "1987", 340, 200, { size: 110, c: NEON, w: 200 }); noGlow(g);
+      g.globalAlpha = seg(t, .35, .6); txt(g, "Фрунзе", 250, 270, { size: 34, c: MUTED });
+      txt(g, "→", 340, 270, { size: 34, c: MUTED }); txt(g, "Бишкек", 430, 270, { size: 34, c: WHITE }); g.globalAlpha = 1;
+    } },
+  { dur: 5000, cap: "Этот сайт превращает идеи статьи в тренажёр. Теперь — ваша очередь.", last: true,
+    draw(g, t) {
+      const L = 90, R = 590, y = 200, X = v => L + v * (R - L);
+      glow(g, NEON, 10); g.strokeStyle = NEON; g.lineWidth = 2.5; g.beginPath(); g.moveTo(L, y); g.lineTo(R, y); g.stroke();
+      [L, R].forEach(x => { g.beginPath(); g.moveTo(x, y - 14); g.lineTo(x, y + 14); g.stroke(); }); noGlow(g);
+      txt(g, "0", L, y + 48, { size: 36 }); txt(g, "1", R, y + 48, { size: 36 });
+      const p = seg(t, .15, .7); dot(g, X(.62 * p + .1 * (1 - p)), y, 10, WHITE, 20);
+      g.globalAlpha = seg(t, .2, .4); txt(g, "Где 0,62?", 340, 120, { size: 48, c: WHITE, w: 300 }); g.globalAlpha = 1;
+    } },
+];
+const IntroP = { i: 0, t0: 0, raf: 0, paused: false, el: null };
+function introOpen() {
+  const ov = $("intro"); ov.hidden = false; document.body.style.overflow = "hidden";
+  $("introBars").innerHTML = INTRO.map(() => "<i><b></b></i>").join("");
+  introGo(0);
+}
+function introClose() {
+  cancelAnimationFrame(IntroP.raf); $("intro").hidden = true; document.body.style.overflow = "";
+  try { localStorage.setItem("glazomer-intro-seen", "1"); } catch (e) {}
+}
+function introGo(i) {
+  if (i >= INTRO.length) return introClose();
+  IntroP.i = Math.max(0, i); IntroP.t0 = performance.now();
+  const sc = INTRO[IntroP.i];
+  $("introCap").textContent = sc.cap; $("introCap").classList.remove("in"); void $("introCap").offsetWidth; $("introCap").classList.add("in");
+  $("introStart").hidden = !sc.last;
+  [...$("introBars").children].forEach((b, k) => b.firstChild.style.width = k < IntroP.i ? "100%" : "0%");
+  cancelAnimationFrame(IntroP.raf);
+  const tick = now => {
+    const sc = INTRO[IntroP.i], t = reduced ? 1 : Math.min(1, (now - IntroP.t0) / sc.dur);
+    const g = prepIntro(); sc.draw(g, t);
+    $("introBars").children[IntroP.i].firstChild.style.width = (t * 100) + "%";
+    if (t >= 1 && !sc.last && !reduced) { introGo(IntroP.i + 1); return; }
+    if (t < 1) IntroP.raf = requestAnimationFrame(tick);
+  };
+  IntroP.raf = requestAnimationFrame(tick);
+}
+function prepIntro() {
+  const el = $("introCv"), dpr = window.devicePixelRatio || 1, H = 383;
+  if (el.width !== W * dpr) { el.width = W * dpr; el.height = H * dpr; }
+  const g = el.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = "#000"; g.fillRect(0, 0, W, H); g.lineCap = "round"; g.lineJoin = "round"; return g;
+}
+$("introCv").addEventListener("click", e => { const r = e.currentTarget.getBoundingClientRect(); introGo(IntroP.i + (e.clientX - r.left < r.width / 3 ? -1 : 1)); });
+$("introSkip").onclick = introClose;
+$("introStart").onclick = introClose;
+$("introAgain").onclick = introOpen;
+$("introBtn").onclick = introOpen;
+document.addEventListener("keydown", e => { if ($("intro").hidden) return; if (e.key === "Escape") introClose(); if (e.key === "ArrowRight") introGo(IntroP.i + 1); if (e.key === "ArrowLeft") introGo(IntroP.i - 1); });
+let introSeen = false; try { introSeen = !!localStorage.getItem("glazomer-intro-seen"); } catch (e) {}
+if (!introSeen) introOpen();
+
 </script>
 </body>
 </html>
