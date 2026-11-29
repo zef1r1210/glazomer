@@ -4,15 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Интеллектуальный глазомер в математике</title>
-<meta name="description" content="Тренажёр и соревнование по методу П. С. Панкова: представьте ответ, не считая.">
+<meta name="description" content="Представьте ответ, не считая. Тренажёр, задача дня и соревнование по методу П. С. Панкова.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600&display=swap" rel="stylesheet">
 <!--
-  Интеллектуальный глазомер в математике (v3).
+  Интеллектуальный глазомер в математике — v4.
   Метод: П. С. Панков, «Independent Learning for Open Society», Сорос-Кыргызстан, 1996, раздел 2.
-  Замечания автора метода (28.11.2026) учтены: название; физика убрана; режимы обучения и соревнования;
-  одноразовые задачи отделены от random-задач; без повторов; задачи на площадь фигур.
+  v3: замечания П. С. Панкова (28.11.2026). v4: попробовать сразу на главной, глазомер дня с результатом-эмодзи,
+  интерактивные объяснения «Почему так?» для каждой задачи, след ответа на рисунке, график прогресса.
 -->
 <style>
   :root {
@@ -31,86 +31,97 @@
     background-image: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(56,189,248,.10), transparent 70%); background-repeat: no-repeat; }
   ::selection { background: var(--neon); color: #000; }
   :focus-visible { outline: 1.5px solid var(--neon); outline-offset: 3px; }
-  .wrap { width: min(760px, 100% - 40px); margin: 0 auto; padding: 26px 0 80px; }
-  .screen { animation: appear .5s ease-out both; }
+  .wrap { width: min(780px, 100% - 40px); margin: 0 auto; padding: 26px 0 80px; }
+  .screen { animation: appear .45s ease-out both; }
   @keyframes appear { from { opacity: 0; transform: translateY(6px); } }
 
-  /* шапка */
   .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 32px; }
   .logo { font-weight: 600; font-size: 14px; letter-spacing: .3em; background: none; border: 0; color: var(--text); cursor: pointer; font-family: var(--font); }
   .logo span { color: var(--neon); text-shadow: var(--glow); }
-  .link { background: none; border: 0; color: var(--muted); font: 400 15px var(--font); cursor: pointer; padding: 4px 0; text-decoration: none; }
+  .link { background: none; border: 0; color: var(--muted); font: 400 15px var(--font); cursor: pointer; padding: 4px 0; }
   .link:hover { color: var(--text); }
 
-  h1 { font-weight: 300; font-size: clamp(38px, 7.5vw, 72px); line-height: 1.02; letter-spacing: -0.035em; }
+  h1 { font-weight: 300; font-size: clamp(36px, 7vw, 68px); line-height: 1.03; letter-spacing: -0.035em; }
   h2 { font-weight: 400; font-size: 24px; letter-spacing: -0.01em; }
-  .lead { color: var(--muted); max-width: 50ch; margin-top: 18px; font-size: 18px; }
-  .sep { border-top: 1px solid var(--line); margin: 40px 0; }
+  .lead { color: var(--muted); max-width: 52ch; margin-top: 16px; font-size: 18px; }
+  .note { font-size: 14px; color: var(--muted); margin-top: 8px; max-width: 62ch; }
+  .lbl { font-size: 13px; color: var(--neon); margin-bottom: 10px; }
 
-  /* кнопки */
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: transparent; color: var(--neon); border: 1px solid var(--neon);
-    font: 500 16px var(--font); padding: 12px 28px; border-radius: 999px; cursor: pointer;
+    font: 500 16px var(--font); padding: 12px 26px; border-radius: 999px; cursor: pointer;
     box-shadow: 0 0 14px rgba(56,189,248,.22), inset 0 0 14px rgba(56,189,248,.07); transition: box-shadow .2s, background .2s; }
   .btn:hover { background: rgba(56,189,248,.08); box-shadow: var(--glow); }
   .btn:disabled { opacity: .3; cursor: default; box-shadow: none; }
   .btn.plain { color: var(--text); border-color: var(--line); box-shadow: none; }
   .btn.plain:hover { border-color: var(--muted); background: transparent; }
+  .btn.sm { padding: 8px 18px; font-size: 14px; }
   .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 
-  /* режимы */
-  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 44px; }
-  .mode { background: #000; padding: 26px 24px 24px; text-align: left; border: 0; color: var(--text); cursor: pointer; font-family: var(--font); transition: background .2s; }
-  .mode:hover { background: var(--panel); }
-  .mode h3 { font-weight: 400; font-size: 24px; margin-bottom: 8px; }
-  .mode p { color: var(--muted); font-size: 15px; }
-  .mode .go { color: var(--neon); margin-top: 18px; font-size: 15px; }
+  canvas { display: block; width: 100%; border: 1px solid var(--line); touch-action: none; }
+  canvas.clickable { cursor: crosshair; }
 
-  /* о методе */
-  .about p { color: var(--muted); max-width: 62ch; margin: 12px 0; }
-  .about ol { list-style: none; counter-reset: s; margin: 12px 0 16px; }
-  .about li { counter-increment: s; display: grid; grid-template-columns: 30px 1fr; padding: 8px 0; border-top: 1px solid var(--line); }
-  .about li::before { content: counter(s); color: var(--neon); }
+  .try { margin-top: 34px; border: 1px solid var(--line); padding: 20px 20px 18px; background: linear-gradient(180deg, rgba(56,189,248,.04), transparent); }
+  .try-q { font-weight: 300; font-size: clamp(20px, 3.4vw, 26px); margin-bottom: 14px; }
+  .try-q b { font-weight: 500; color: var(--neon); text-shadow: var(--glow); }
+  .try-res { min-height: 28px; margin-top: 12px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; font-size: 15px; color: var(--muted); }
+  .try-res strong { font-weight: 500; }
+
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 40px; }
+  .mode { background: #000; padding: 22px 20px; text-align: left; border: 0; color: var(--text); cursor: pointer; font-family: var(--font); transition: background .2s; display: flex; flex-direction: column; }
+  .mode:hover { background: var(--panel); }
+  .mode h3 { font-weight: 400; font-size: 21px; margin-bottom: 6px; }
+  .mode p { color: var(--muted); font-size: 14px; flex: 1; }
+  .mode .go { color: var(--neon); margin-top: 14px; font-size: 14px; }
+  .mode.day h3::after { content: " ●"; color: var(--neon); text-shadow: var(--glow); font-size: 12px; vertical-align: middle; }
+  .mode .emo { font-size: 18px; letter-spacing: 2px; margin-top: 6px; }
+
+  details.about { margin-top: 44px; }
+  details.about summary { list-style: none; cursor: pointer; font-size: 17px; color: var(--text); }
+  details.about summary::-webkit-details-marker { display: none; }
+  details.about p { color: var(--muted); max-width: 62ch; margin: 12px 0; }
+  details.about ol { list-style: none; counter-reset: s; margin: 12px 0 16px; }
+  details.about li { counter-increment: s; display: grid; grid-template-columns: 30px 1fr; padding: 8px 0; border-top: 1px solid var(--line); }
+  details.about li::before { content: counter(s); color: var(--neon); }
   .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); margin: 8px 0 14px; }
   .grid4 > div { background: #000; padding: 12px 14px; font-size: 14px; color: var(--muted); }
   .grid4 b { display: block; font-weight: 400; font-size: 20px; color: var(--text); font-variant-numeric: tabular-nums; }
 
-  /* настройка */
-  .field { margin-top: 28px; }
-  .field > label, .field > .lbl { display: block; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  .field { margin-top: 26px; }
+  .field > label, .field > .flbl { display: block; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
   .chips { display: flex; flex-wrap: wrap; gap: 10px; }
   .chip { position: relative; }
   .chip input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
-  .chip span { display: block; border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; color: var(--muted); font-size: 15px; transition: all .15s; }
+  .chip span { display: block; border: 1px solid var(--line); border-radius: 12px; padding: 11px 15px; color: var(--muted); font-size: 15px; transition: all .15s; }
   .chip span small { display: block; font-size: 13px; color: var(--dim); margin-top: 2px; }
   .chip input:checked + span { color: var(--text); border-color: var(--neon); box-shadow: inset 0 0 12px rgba(56,189,248,.08); }
   .chip input:checked + span small { color: var(--muted); }
   .chip input:focus-visible + span { outline: 1.5px solid var(--neon); outline-offset: 2px; }
   .text-in { background: transparent; border: 0; border-bottom: 1px solid var(--muted); color: #fff; font: 300 24px var(--font); padding: 6px 0; width: 100%; max-width: 420px; outline: none; }
   .text-in:focus { border-color: var(--neon); }
-  .note { font-size: 14px; color: var(--muted); margin-top: 8px; max-width: 60ch; }
-  .estimate { margin-top: 30px; padding: 16px 18px; border: 1px solid var(--line); color: var(--muted); font-size: 15px; }
+  .estimate { margin-top: 28px; padding: 15px 18px; border: 1px solid var(--line); color: var(--muted); font-size: 15px; }
   .estimate b { color: var(--text); font-weight: 500; }
   .warn { color: var(--amber); font-size: 14px; margin-top: 10px; }
 
-  /* задача */
   .progress { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; color: var(--muted); margin-top: 22px; font-variant-numeric: tabular-nums; }
   .progress b { color: var(--text); font-weight: 500; }
-  .pbar { height: 2px; background: var(--line); margin-top: 10px; }
-  .pbar i { display: block; height: 100%; background: var(--text); width: 0; transition: width .3s; }
-  .kind { font-size: 13px; color: var(--neon); margin: 34px 0 12px; }
+  .dots { display: flex; gap: 6px; margin-top: 10px; }
+  .dots i { flex: 1; height: 3px; background: var(--line); border-radius: 2px; }
+  .dots i.cur { background: var(--text); }
+  .dots i.excellent { background: var(--neon); box-shadow: 0 0 6px rgba(56,189,248,.7); }
+  .dots i.good { background: #cbd5e1; } .dots i.sat { background: var(--amber); } .dots i.bad { background: var(--red); }
+  .dots i.done { background: var(--muted); }
+  .kind { font-size: 13px; color: var(--neon); margin: 32px 0 12px; }
   .task { font-weight: 300; font-size: clamp(22px, 3.6vw, 30px); line-height: 1.35; letter-spacing: -0.01em; max-width: 32ch; }
   .task b { font-weight: 500; color: #fff; }
   .numbers { font-size: 15px; line-height: 2; word-spacing: 8px; margin-top: 16px; font-variant-numeric: tabular-nums; }
-  canvas { display: block; width: 100%; margin-top: 24px; border: 1px solid var(--line); touch-action: manipulation; }
-  canvas.clickable { cursor: crosshair; }
+  #cv { margin-top: 22px; }
 
-  .timer { position: relative; height: 2px; background: var(--line); margin-top: 30px; }
+  .timer { position: relative; height: 2px; background: var(--line); margin-top: 28px; }
   .timer i { position: absolute; inset: 0 auto 0 0; width: 100%; background: var(--neon); box-shadow: var(--glow); transform-origin: left; }
   .timer.low i { background: var(--red); box-shadow: 0 0 8px rgba(248,113,113,.8); }
   .timer.free i { opacity: .25; box-shadow: none; }
   .tl { font-size: 13px; color: var(--muted); margin-top: 10px; font-variant-numeric: tabular-nums; }
-
-  .answer { display: flex; align-items: center; gap: 12px; margin-top: 20px; border-bottom: 1px solid var(--muted); }
+  .answer { display: flex; align-items: center; gap: 12px; margin-top: 18px; border-bottom: 1px solid var(--muted); }
   .answer:focus-within { border-color: var(--neon); box-shadow: 0 1px 0 var(--neon); }
   .answer input { flex: 1; min-width: 0; background: transparent; border: 0; color: #fff; font: 300 30px var(--font); padding: 8px 0; outline: none; }
   .answer input::placeholder { color: var(--dim); }
@@ -118,27 +129,38 @@
   .send { background: none; border: 0; color: var(--neon); font: 500 16px var(--font); cursor: pointer; padding: 8px 0 8px 10px; white-space: nowrap; }
   .send:disabled { color: var(--muted); cursor: default; }
   .hint { font-size: 13px; color: var(--muted); margin-top: 10px; }
-  .accepted { margin-top: 20px; color: var(--neon); font-size: 15px; }
+  .accepted { margin-top: 18px; font-size: 15px; color: var(--neon); }
 
-  /* отзыв после задачи (обучение) */
-  .feedback { border-top: 1px solid var(--line); margin-top: 34px; padding-top: 28px; }
+  .feedback { border-top: 1px solid var(--line); margin-top: 30px; padding-top: 26px; }
   .grade { font-weight: 300; font-size: clamp(34px, 6.5vw, 52px); letter-spacing: -0.03em; line-height: 1.05; }
   .excellent { color: var(--neon); } .grade.excellent { text-shadow: var(--glow); }
   .good { color: #fff; } .sat { color: var(--amber); } .bad { color: var(--red); }
   .congrats { color: var(--neon); margin-top: 8px; }
-  .nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); margin: 24px 0; }
-  .nums div { background: #000; padding: 14px; }
+  .nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); margin: 22px 0; }
+  .nums div { background: #000; padding: 13px; }
   .nums span { display: block; font-size: 12px; color: var(--muted); }
   .nums strong { font-weight: 400; font-size: 21px; font-variant-numeric: tabular-nums; }
-  .ex-h { font-size: 13px; color: var(--neon); margin-bottom: 6px; }
   .explain { font-weight: 300; max-width: 62ch; }
 
-  /* итог */
-  .final-score { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; margin-top: 18px; }
+  .explore { margin-top: 22px; border: 1px solid var(--line); padding: 16px; background: var(--panel); }
+  .explore .xt { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+  .explore .xt b { color: var(--text); font-weight: 500; }
+  .explore canvas { border-color: rgba(56,189,248,.12); background: #000; }
+  .explore .xcap { margin-top: 12px; font-size: 15px; font-variant-numeric: tabular-nums; min-height: 24px; }
+  .explore .xcap b { color: var(--neon); font-weight: 500; }
+  .sliders { display: grid; gap: 10px; margin-top: 12px; }
+  .sl { display: grid; grid-template-columns: 110px 1fr 64px; gap: 12px; align-items: center; font-size: 14px; color: var(--muted); }
+  .sl output { color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 2px; background: var(--line); outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #000; border: 2px solid var(--neon); box-shadow: var(--glow); cursor: pointer; }
+  input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #000; border: 2px solid var(--neon); box-shadow: var(--glow); cursor: pointer; }
+
+  .final-score { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; margin-top: 16px; }
   .final-score .big { font-weight: 300; font-size: clamp(64px, 14vw, 120px); line-height: 1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
   .final-score .of { color: var(--muted); font-size: 20px; }
-  .review { list-style: none; margin-top: 18px; }
-  .review li { border-top: 1px solid var(--line); }
+  .emoline { font-size: 26px; letter-spacing: 4px; margin-top: 10px; }
+  .review { list-style: none; margin-top: 16px; }
+  .review > li { border-top: 1px solid var(--line); }
   .review summary { display: grid; grid-template-columns: 28px 1fr auto auto; gap: 12px; align-items: center; padding: 14px 0; cursor: pointer; list-style: none; font-variant-numeric: tabular-nums; }
   .review summary::-webkit-details-marker { display: none; }
   .review .n { color: var(--dim); font-size: 14px; }
@@ -146,11 +168,12 @@
   .review .t small { display: block; color: var(--muted); font-size: 13px; }
   .review .e { color: var(--muted); font-size: 14px; text-align: right; }
   .review .g { font-size: 14px; min-width: 92px; text-align: right; }
-  .review .body { padding: 0 0 16px 40px; color: var(--muted); font-size: 15px; font-weight: 300; max-width: 64ch; }
+  .review .body { padding: 0 0 18px 40px; }
+  .review .body p { color: var(--muted); font-size: 15px; font-weight: 300; max-width: 64ch; }
   .copied { color: var(--neon); font-size: 14px; }
 
-  /* история */
-  .hist { list-style: none; margin-top: 14px; }
+  .spark { margin-top: 14px; }
+  .hist { list-style: none; margin-top: 12px; }
   .hist li { display: grid; grid-template-columns: 1fr auto 28px; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
   .hist .nm { font-size: 15px; }
   .hist .nm small { display: block; color: var(--muted); font-size: 13px; }
@@ -161,12 +184,13 @@
 
   footer { margin-top: 64px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 18px; }
 
-  @media (max-width: 600px) {
-    .modes, .nums, .grid4 { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 640px) {
     .modes { grid-template-columns: 1fr; }
+    .nums, .grid4 { grid-template-columns: 1fr 1fr; }
     .review summary { grid-template-columns: 22px 1fr auto; }
     .review .e { display: none; }
-    .review .body { padding-left: 34px; }
+    .review .body { padding-left: 0; }
+    .sl { grid-template-columns: 84px 1fr 52px; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
@@ -178,112 +202,113 @@
     <button class="link" id="quitBtn" hidden>Завершить</button>
   </div>
 
-  <!-- ===== ГЛАВНАЯ ===== -->
   <main id="sHome" class="screen">
-    <section style="padding-top:64px">
-      <h1>Интеллектуальный глазомер<br>в математике</h1>
-      <p class="lead">Условие точное, а ответ — на глаз. Времени хватит, чтобы понять задачу, но не чтобы решить её по формуле. Ошибка показывает силу воображения.</p>
+    <section style="padding-top:56px">
+      <h1>Интеллектуальный глазомер в&nbsp;математике</h1>
+      <p class="lead">Условие точное, а ответ — на глаз. Времени хватит, чтобы понять задачу, но не чтобы посчитать. Ошибка показывает силу воображения.</p>
+    </section>
+
+    <section class="try" aria-labelledby="tryQ">
+      <div class="lbl">Попробуйте прямо сейчас</div>
+      <div class="try-q" id="tryQ">Нажмите, где на отрезке число <b id="tryNum">0,37</b></div>
+      <canvas id="hcv" class="clickable" aria-label="Отрезок от 0 до 1. Нажмите на место, где, по-вашему, находится число."></canvas>
+      <div class="try-res"><span id="tryRes">Без расчётов — просто на глаз.</span><button class="btn sm" id="tryNext" hidden>Ещё</button></div>
     </section>
 
     <div class="modes">
+      <button class="mode day" data-mode="daily">
+        <h3>Глазомер дня</h3>
+        <p id="dayDesc">5 задач — сегодня одинаковые для всех. Результат можно отправить друзьям.</p>
+        <div class="emo" id="dayEmo" hidden></div>
+        <div class="go" id="dayGo">Начать →</div>
+      </button>
       <button class="mode" data-mode="learn">
         <h3>Обучение</h3>
-        <p>Без спешки. После каждой задачи — точный ответ и объяснение, как решать.</p>
-        <div class="go">Начать обучение →</div>
+        <p>Без спешки. После каждой задачи — точный ответ и рисунок, который можно двигать, чтобы понять почему.</p>
+        <div class="go">Учиться →</div>
       </button>
       <button class="mode" data-mode="contest">
         <h3>Соревнование</h3>
-        <p>Время на задачу ограничено, подсказок нет. В конце — общая оценка и результат для учителя.</p>
-        <div class="go">Начать соревнование →</div>
+        <p>Для класса: общий код варианта, таймер, без подсказок. В конце — результат для учителя.</p>
+        <div class="go">Соревноваться →</div>
       </button>
     </div>
 
-    <section class="about" style="margin-top:48px">
-      <details>
-        <summary class="link" style="font-size:17px;color:var(--text);list-style:none;cursor:pointer">Как это работает ↓</summary>
-        <p>Метод «интеллектуального глазомера» предложил математик Павел Панков. Идея: многое полезное знание есть у нас в голове «заранее», в приближённой форме. Если не дать времени на вычисления, человеку придётся представить ответ — и разница с точным ответом покажет, насколько сильно работает этот вид воображения.</p>
-        <ol>
-          <li>Компьютер случайно выбирает данные задачи.</li>
-          <li>Вычисляет точный ответ X₀.</li>
-          <li>Показывает условие.</li>
-          <li>Ждёт ответ X. В соревновании идёт таймер, в обучении можно не спешить.</li>
-          <li>Сравнивает: ошибка |X − X₀| и оценка.</li>
-        </ol>
-        <p>Ошибка считается как |ln(X / X₀)| — почти то же, что обычный процент, но честно работает и для очень больших, и для очень маленьких чисел.</p>
-        <div class="grid4">
-          <div><b>Отлично</b>до 10% · 3 балла</div>
-          <div><b>Хорошо</b>10–20% · 2 балла</div>
-          <div><b>Удовл.</b>20–40% · 1 балл</div>
-          <div><b>Плохо</b>больше 40% · 0</div>
-        </div>
-        <p>Ответ, который противоречит смыслу задачи, — например, среднее больше самого большого числа, — сразу получает «плохо».</p>
-        <p>Задачи бывают двух видов. <b style="color:var(--text);font-weight:500">Случайные</b> — у них каждый раз новые данные, поэтому их можно давать на соревновании. <b style="color:var(--text);font-weight:500">Одноразовые</b> — красивые задачи с одним ответом (шар в кубе); их легко запомнить, поэтому они есть только в обучении.</p>
-      </details>
-    </section>
+    <details class="about">
+      <summary>Как это работает ↓</summary>
+      <p>Метод «интеллектуального глазомера» предложил математик Павел Панков. Идея: многое полезное знание есть у нас в голове «заранее», в приближённой форме. Если не дать времени на вычисления, человеку придётся представить ответ — и разница с точным ответом покажет, насколько сильно работает этот вид воображения.</p>
+      <ol>
+        <li>Компьютер случайно выбирает данные задачи.</li>
+        <li>Вычисляет точный ответ X₀.</li>
+        <li>Показывает условие.</li>
+        <li>Ждёт ответ X: в соревновании — с таймером, в обучении — без спешки.</li>
+        <li>Сравнивает: ошибка |X − X₀| и оценка.</li>
+      </ol>
+      <p>Ошибка считается как |ln(X / X₀)| — почти то же, что обычный процент, но честно работает и для очень больших, и для очень маленьких чисел.</p>
+      <div class="grid4">
+        <div><b>🟦 Отлично</b>до 10% · 3 балла</div>
+        <div><b>⬜ Хорошо</b>10–20% · 2</div>
+        <div><b>🟨 Удовл.</b>20–40% · 1</div>
+        <div><b>🟥 Плохо</b>больше 40% · 0</div>
+      </div>
+      <p>Задачи бывают <b style="color:var(--text);font-weight:500">случайные</b> — у них каждый раз новые данные, их можно давать на соревновании, — и <b style="color:var(--text);font-weight:500">одноразовые</b>: красивые задачи с одним ответом (шар в кубе). Их легко запомнить, поэтому они только в обучении.</p>
+    </details>
 
-    <section style="margin-top:48px">
+    <section style="margin-top:44px">
       <div class="row" style="justify-content:space-between">
-        <h2>История</h2>
+        <h2>Ваш прогресс</h2>
         <button class="link" id="clearBtn" hidden>Очистить всё</button>
       </div>
+      <div class="spark" id="spark"></div>
       <ul class="hist" id="hist"></ul>
-      <div class="empty" id="histEmpty">Здесь появятся ваши результаты.</div>
+      <div class="empty" id="histEmpty">Здесь появятся ваши результаты и график, как растёт глазомер.</div>
     </section>
   </main>
 
-  <!-- ===== НАСТРОЙКА ===== -->
   <main id="sSetup" class="screen" hidden>
     <section style="padding-top:48px">
       <h1 id="setupTitle">Обучение</h1>
       <p class="lead" id="setupLead"></p>
     </section>
-
     <div class="field" id="fName" hidden>
       <label for="nameIn">Имя участника</label>
       <input class="text-in" id="nameIn" maxlength="40" autocomplete="name" placeholder="Например, Айпери Т.">
     </div>
-
     <div class="field" id="fCode" hidden>
       <label for="codeIn">Код варианта (необязательно)</label>
       <input class="text-in" id="codeIn" maxlength="24" autocomplete="off" placeholder="Например, AKYLMAN-1">
-      <div class="note">У всех, кто введёт один и тот же код, будут одинаковые задачи — так соревнование честное. Без кода задачи случайные.</div>
+      <div class="note">У всех, кто введёт один и тот же код, будут одинаковые задачи — так соревнование честное.</div>
     </div>
-
     <div class="field">
-      <div class="lbl">Темы</div>
+      <div class="flbl">Темы</div>
       <div class="chips" id="topics">
         <label class="chip"><input type="checkbox" value="eye" checked><span>Глазомер<small>точка, угол, площадь, центр масс</small></span></label>
         <label class="chip"><input type="checkbox" value="mind" checked><span>Вычисление в уме<small>треугольник, уравнение, среднее</small></span></label>
         <label class="chip" id="chipOnce"><input type="checkbox" value="once" checked><span>Одноразовые задачи<small>шар в кубе и другие</small></span></label>
       </div>
     </div>
-
     <div class="field">
-      <div class="lbl">Сколько задач</div>
+      <div class="flbl">Сколько задач</div>
       <div class="chips" id="counts">
         <label class="chip"><input type="radio" name="cnt" value="5"><span>5</span></label>
         <label class="chip"><input type="radio" name="cnt" value="10" checked><span>10</span></label>
         <label class="chip"><input type="radio" name="cnt" value="15"><span>15</span></label>
       </div>
     </div>
-
     <div class="estimate" id="estimate"></div>
-    <div class="warn" id="setupWarn" hidden></div>
-    <div class="row" style="margin-top:28px">
+    <div class="warn" id="setupWarn" hidden>Выберите хотя бы одну тему.</div>
+    <div class="row" style="margin-top:26px">
       <button class="btn" id="goBtn">Начать</button>
       <button class="btn plain" id="backBtn">Назад</button>
     </div>
   </main>
 
-  <!-- ===== ЗАДАЧА ===== -->
   <main id="sTask" class="screen" hidden>
     <div class="progress"><span>Задача <b id="pNow">1</b> из <b id="pAll">10</b></span><span id="pMode"></span></div>
-    <div class="pbar"><i id="pFill"></i></div>
-
+    <div class="dots" id="dots"></div>
     <div class="kind" id="kind"></div>
     <div class="task" id="task"></div>
-    <canvas id="cv" width="680" height="260" hidden></canvas>
-
+    <canvas id="cv" hidden></canvas>
     <div id="answerZone">
       <div class="timer" id="timer"><i id="bar"></i></div>
       <div class="tl" id="tl"></div>
@@ -292,11 +317,10 @@
         <span class="unit" id="unit"></span>
         <button class="send" id="sendBtn">Ответить →</button>
       </div>
-      <button class="btn" id="clickSend" style="margin-top:18px" hidden>Ответить</button>
+      <button class="btn" id="clickSend" style="margin-top:16px" hidden>Ответить</button>
       <div class="hint" id="hint"></div>
     </div>
-    <div class="accepted" id="accepted" hidden>Ответ принят</div>
-
+    <div class="accepted" id="accepted" hidden></div>
     <section class="feedback" id="feedback" hidden>
       <div class="grade" id="grade"></div>
       <div class="congrats" id="congrats"></div>
@@ -306,33 +330,34 @@
         <div><span>|X − X₀|</span><strong id="rAbs"></strong></div>
         <div><span>Ошибка</span><strong id="rRel"></strong></div>
       </div>
-      <div class="ex-h">Как решить точно</div>
+      <div class="lbl">Как решить точно</div>
       <div class="explain" id="explain"></div>
-      <div class="row" style="margin-top:24px"><button class="btn" id="nextBtn">Дальше</button></div>
+      <div id="xHost"></div>
+      <div class="row" style="margin-top:22px"><button class="btn" id="nextBtn">Дальше</button></div>
     </section>
   </main>
 
-  <!-- ===== ИТОГ ===== -->
   <main id="sFinal" class="screen" hidden>
-    <section style="padding-top:48px">
-      <div class="kind" id="finKind" style="margin:0 0 6px"></div>
+    <section style="padding-top:44px">
+      <div class="lbl" id="finKind"></div>
       <h1 id="finGrade"></h1>
       <div class="final-score"><span class="big" id="finPts"></span><span class="of" id="finOf"></span></div>
-      <div class="grid4" style="margin-top:26px">
+      <div class="emoline" id="finEmo"></div>
+      <div class="grid4" style="margin-top:22px">
         <div><b id="finExc"></b>«отлично»</div>
         <div><b id="finAvg"></b>средняя ошибка</div>
         <div><b id="finTime"></b>время</div>
         <div><b id="finCode"></b>вариант</div>
       </div>
     </section>
-    <div class="row" style="margin-top:6px">
-      <button class="btn" id="againBtn">Ещё раз</button>
-      <button class="btn plain" id="copyBtn">Скопировать результат</button>
-      <span class="copied" id="copied" hidden>Скопировано</span>
+    <div class="row">
+      <button class="btn" id="shareBtn">Поделиться результатом</button>
+      <button class="btn plain" id="againBtn">Ещё раз</button>
+      <span class="copied" id="copied" hidden>Скопировано — вставьте в чат</span>
     </div>
-    <section style="margin-top:44px">
+    <section style="margin-top:42px">
       <h2>Разбор задач</h2>
-      <p class="note">Нажмите на задачу, чтобы увидеть, как решать её точно.</p>
+      <p class="note">Откройте задачу, чтобы увидеть ответ и подвигать рисунок.</p>
       <ul class="review" id="review"></ul>
     </section>
   </main>
@@ -341,9 +366,7 @@
 </div>
 
 <script>
-/* =========================================================
-   Случайные числа: обычные или по коду варианта (одинаковые у всех)
-   ========================================================= */
+const $ = id => document.getElementById(id);
 let rand = Math.random;
 function seeded(str) {
   let h = 1779033703 ^ str.length;
@@ -355,8 +378,6 @@ const rnd = (a, b) => a + rand() * (b - a);
 const rint = (a, b) => Math.floor(rnd(a, b + 1));
 const pick = arr => arr[Math.floor(rand() * arr.length)];
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-
-const $ = id => document.getElementById(id);
 const fmt = (x, d = 3) => Number.isFinite(x) ? (+x.toFixed(d)).toLocaleString("ru-RU") : "—";
 const pct = x => Number.isFinite(x) ? (x * 100).toFixed(1).replace(".", ",") + "%" : "—";
 function parseAnswer(s) {
@@ -366,280 +387,469 @@ function parseAnswer(s) {
   if (m) return parseFloat(m[1]) / parseFloat(m[2]);
   return /^-?\d*\.?\d+$/.test(s) ? parseFloat(s) : NaN;
 }
-const GRADES = { excellent: ["Отлично", 3], good: ["Хорошо", 2], sat: ["Удовлетворительно", 1], bad: ["Плохо", 0] };
+const GRADES = { excellent: ["Отлично", 3, "🟦"], good: ["Хорошо", 2, "⬜"], sat: ["Удовлетворительно", 1, "🟨"], bad: ["Плохо", 0, "🟥"] };
 const gradeBy = (e, t) => e < t[0] ? "excellent" : e < t[1] ? "good" : e < t[2] ? "sat" : "bad";
+const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const SITE = "zef1r1210.github.io/glazomer";
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* =========================================================
-   Рисование: неон на чёрном
-   ========================================================= */
-const cv = $("cv"), ctx = cv.getContext("2d");
-const NEON = "#38bdf8", WHITE = "#e9f3ff", MUTED = "#7d8ea3", MINT = "#6ee7b7";
-let canvasH = 260;
-function canvas(h) {
-  canvasH = h;
+const NEON = "#38bdf8", WHITE = "#e9f3ff", MUTED = "#7d8ea3", MINT = "#6ee7b7", AMBER = "#fbbf24", DIM = "#3a4656";
+const W = 680;
+function prep(el, h) {
   const dpr = window.devicePixelRatio || 1;
-  cv.width = 680 * dpr; cv.height = h * dpr; cv.style.aspectRatio = `680 / ${h}`;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, 680, h);
-  cv.hidden = false;
+  el.width = W * dpr; el.height = h * dpr; el.style.aspectRatio = `${W} / ${h}`; el.dataset.h = h;
+  const g = el.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = "#000"; g.fillRect(0, 0, W, h); g.lineCap = "round"; g.lineJoin = "round";
+  el.hidden = false; return g;
 }
-const glow = (c, b = 12) => { ctx.shadowColor = c; ctx.shadowBlur = b; };
-const noGlow = () => { ctx.shadowBlur = 0; };
+const glow = (g, c, b = 12) => { g.shadowColor = c; g.shadowBlur = b; };
+const noGlow = g => { g.shadowBlur = 0; };
+function txt(g, s, x, y, { c = MUTED, size = 22, align = "center", w = 400 } = {}) { g.fillStyle = c; g.font = `${w} ${size}px Onest, sans-serif`; g.textAlign = align; g.fillText(s, x, y); }
+function dot(g, x, y, r, c, b = 14) { glow(g, c, b); g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); noGlow(g); }
+function cross(g, x, y, c = NEON) { glow(g, c, 12); g.strokeStyle = c; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x - 10, y); g.lineTo(x + 10, y); g.moveTo(x, y - 10); g.lineTo(x, y + 10); g.stroke(); noGlow(g); }
+function poly(g, pts, stroke, fill, lw = 2) { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); } }
+function inPoly(x, y, P) { let ins = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins; } return ins; }
+function toCanvas(el, e) { const r = el.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * (+el.dataset.h) / r.height]; }
+function draggable(el, handles, onDrag) {
+  let active = null;
+  el.style.cursor = "grab";
+  el.onpointerdown = e => {
+    const [x, y] = toCanvas(el, e), r = el.getBoundingClientRect(), tol = 28 * W / r.width;
+    let best = null, bd = tol;
+    handles().forEach(h => { const d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h.id; } });
+    if (best === null) return;
+    active = best; el.setPointerCapture(e.pointerId); el.style.cursor = "grabbing"; e.preventDefault();
+  };
+  el.onpointermove = e => { if (active === null) return; const [x, y] = toCanvas(el, e); onDrag(active, x, y); };
+  el.onpointerup = el.onpointercancel = () => { active = null; el.style.cursor = "grab"; };
+}
+function slider(host, label, min, max, step, val, fmtv, onInput) {
+  const row = document.createElement("label"); row.className = "sl";
+  row.innerHTML = `<span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${val}"><output></output>`;
+  const inp = row.querySelector("input"), out = row.querySelector("output");
+  inp.addEventListener("input", () => { out.textContent = fmtv(+inp.value); onInput(+inp.value); });
+  host.appendChild(row); out.textContent = fmtv(val);
+  return inp;
+}
+function explorerShell(host, intro) {
+  host.innerHTML = "";
+  const box = document.createElement("div"); box.className = "explore";
+  box.innerHTML = `<div class="xt">${intro}</div><canvas></canvas><div class="sliders"></div><div class="xcap"></div>`;
+  host.appendChild(box);
+  return { el: box.querySelector("canvas"), sl: box.querySelector(".sliders"), cap: box.querySelector(".xcap") };
+}
 
-/* =========================================================
-   ЗАДАЧИ
-   type: "num" — ответ числом; "point" — ответ нажатием на поле
-   topic: eye (глазомер), mind (вычисление в уме)
-   ========================================================= */
+const SEG = { L: 50, R: 630 };
 const RANDOM_TASKS = {
   segment: { topic: "eye", name: "Точка на отрезке", gen() {
     const p = rnd(0.04, 0.96);
-    return { text: "Где на отрезке от 0 до 1 стоит точка?", unit: "",
-      draw() {
-        canvas(130); const L = 50, R = 630, y = 66;
-        glow(NEON, 10); ctx.strokeStyle = NEON; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke();
-        [L, R].forEach(x => { ctx.beginPath(); ctx.moveTo(x, y - 10); ctx.lineTo(x, y + 10); ctx.stroke(); });
-        noGlow(); ctx.fillStyle = MUTED; ctx.font = "400 24px Onest, sans-serif"; ctx.textAlign = "center";
-        ctx.fillText("0", L, y + 42); ctx.fillText("1", R, y + 42);
-        glow(WHITE, 16); ctx.fillStyle = WHITE; ctx.beginPath(); ctx.arc(L + p * (R - L), y, 7, 0, 7); ctx.fill(); noGlow();
+    const X = v => SEG.L + v * (SEG.R - SEG.L);
+    const base = (g, y) => {
+      glow(g, NEON, 10); g.strokeStyle = NEON; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(SEG.L, y); g.lineTo(SEG.R, y); g.stroke();
+      [SEG.L, SEG.R].forEach(x => { g.beginPath(); g.moveTo(x, y - 10); g.lineTo(x, y + 10); g.stroke(); }); noGlow(g);
+      txt(g, "0", SEG.L, y + 40); txt(g, "1", SEG.R, y + 40);
+    };
+    return { text: "Где на отрезке от 0 до 1 стоит точка?", unit: "", h: 130,
+      draw(g, ans) {
+        base(g, 66); dot(g, X(p), 66, 7, WHITE, 16);
+        if (ans != null && Number.isFinite(ans)) { const ax = X(Math.max(0, Math.min(1, ans))); g.strokeStyle = AMBER; g.lineWidth = 2; g.beginPath(); g.moveTo(ax, 40); g.lineTo(ax, 92); g.stroke(); txt(g, "ваш", ax, 30, { c: AMBER, size: 16 }); }
       },
       X0: p, impossible: x => x < 0 || x > 1,
-      explain: "Ответ — расстояние от 0 до точки, делённое на длину отрезка. Приём: сначала найдите глазами середину, потом четверти, и уточняйте внутри нужной четверти." };
+      explain: "Ответ — расстояние от 0 до точки, делённое на длину отрезка. Приём: сначала найдите глазами середину, потом четверти, и уточняйте внутри нужной четверти.",
+      explore(host) {
+        const x = explorerShell(host, "<b>Подвигайте точку.</b> Пунктир — середина и четверти: опоры, от которых удобно отсчитывать.");
+        let v = p;
+        const draw = () => { const g = prep(x.el, 150); base(g, 80);
+          [0.25, 0.5, 0.75].forEach(t => { g.setLineDash([4, 6]); g.strokeStyle = DIM; g.lineWidth = 1; g.beginPath(); g.moveTo(X(t), 40); g.lineTo(X(t), 120); g.stroke(); g.setLineDash([]); txt(g, t === .5 ? "½" : t === .25 ? "¼" : "¾", X(t), 32, { size: 16 }); });
+          dot(g, X(v), 80, 9, WHITE, 18);
+          const q = v < .25 ? "первой" : v < .5 ? "второй" : v < .75 ? "третьей" : "четвёртой";
+          x.cap.innerHTML = `Точка на <b>${fmt(v, 2)}</b> — в ${q} четверти.`;
+        };
+        draggable(x.el, () => [{ x: X(v), y: 80, id: 0 }], (id, mx) => { v = Math.max(0, Math.min(1, (mx - SEG.L) / (SEG.R - SEG.L))); draw(); });
+        draw();
+      } };
   }},
 
   angle: { topic: "eye", name: "Угол", gen() {
     const deg = rint(12, 168), rot = rnd(0, 360);
-    return { text: "Сколько градусов в этом угле?", unit: "°",
-      draw() {
-        canvas(300); const cx = 340, cy = 150, L = 125;
+    const cx = 340, cy = 150, L = 125;
+    const ray = (g, a, c, lw = 2, gl = true) => { if (gl) glow(g, c, 10); g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + L * Math.cos(a), cy - L * Math.sin(a)); g.stroke(); noGlow(g); };
+    return { text: "Сколько градусов в этом угле?", unit: "°", h: 300,
+      draw(g, ans) {
         const a1 = rot * Math.PI / 180, a2 = (rot + deg) * Math.PI / 180;
-        glow(NEON, 10); ctx.strokeStyle = NEON; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(cx + L * Math.cos(a1), cy - L * Math.sin(a1)); ctx.lineTo(cx, cy);
-        ctx.lineTo(cx + L * Math.cos(a2), cy - L * Math.sin(a2)); ctx.stroke(); noGlow();
-        ctx.strokeStyle = MUTED; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, 30, -a2, -a1); ctx.stroke();
+        ray(g, a1, NEON); ray(g, a2, NEON);
+        g.strokeStyle = MUTED; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, 30, -a2, -a1); g.stroke();
+        if (ans != null && Number.isFinite(ans)) { g.setLineDash([5, 6]); ray(g, a1 + Math.max(0, Math.min(180, ans)) * Math.PI / 180, AMBER, 2, false); g.setLineDash([]); }
       },
       X0: deg, impossible: x => x <= 0 || x >= 180,
-      explain: `Ориентиры: прямой угол — 90°, его половина — 45°, развёрнутый — 180°. Сравните угол с ближайшим ориентиром и прибавьте или отнимите. Здесь было ${deg}°.` };
+      explain: `Ориентиры: прямой угол — 90°, его половина — 45°, развёрнутый — 180°. Сравните угол с ближайшим ориентиром и прибавьте или отнимите. Здесь было ${deg}°. Пунктир на рисунке — ваш ответ.`,
+      explore(host) {
+        const x = explorerShell(host, "<b>Потяните конец луча.</b> Серые линии — ориентиры 45°, 90° и 135°.");
+        let a = deg;
+        const ox = 340, oy = 230, R = 180;
+        const draw = () => { const g = prep(x.el, 280);
+          [45, 90, 135].forEach(t => { const r = t * Math.PI / 180; g.setLineDash([4, 6]); g.strokeStyle = DIM; g.lineWidth = 1; g.beginPath(); g.moveTo(ox, oy); g.lineTo(ox + R * Math.cos(r), oy - R * Math.sin(r)); g.stroke(); g.setLineDash([]); txt(g, t + "°", ox + (R + 24) * Math.cos(r), oy - (R + 24) * Math.sin(r) + 6, { size: 15, c: MUTED }); });
+          const r = a * Math.PI / 180;
+          glow(g, NEON, 10); g.strokeStyle = NEON; g.lineWidth = 2.5; g.beginPath(); g.moveTo(ox + R, oy); g.lineTo(ox, oy); g.lineTo(ox + R * Math.cos(r), oy - R * Math.sin(r)); g.stroke(); noGlow(g);
+          g.strokeStyle = MUTED; g.lineWidth = 1; g.beginPath(); g.arc(ox, oy, 40, -r, 0); g.stroke();
+          dot(g, ox + R * Math.cos(r), oy - R * Math.sin(r), 8, WHITE);
+          const near = [45, 90, 135, 180].reduce((b, t) => Math.abs(t - a) < Math.abs(b - a) ? t : b, 45);
+          x.cap.innerHTML = `Угол <b>${Math.round(a)}°</b> — это ориентир ${near}° ${a >= near ? "плюс" : "минус"} ${Math.abs(Math.round(a - near))}°.`;
+        };
+        draggable(x.el, () => { const r = a * Math.PI / 180; return [{ x: ox + R * Math.cos(r), y: oy - R * Math.sin(r), id: 0 }]; },
+          (id, mx, my) => { a = Math.max(1, Math.min(179, Math.atan2(oy - my, mx - ox) * 180 / Math.PI)); draw(); });
+        draw();
+      } };
   }},
 
   area: { topic: "eye", name: "Площадь фигуры", gen() {
-    // Площадь фигуры в «маленьких прямоугольниках»: отношение не зависит от растяжения экрана (замечание 2.5)
-    const rw = rint(34, 52), rh = rint(22, 34), cx = 400, cy = 160;
-    let pts, area, kindTxt;
-    if (rand() < 0.5) {                       // звёздчатый многоугольник
+    const rw = rint(34, 52), rh = rint(22, 34), cx = 400, cy = 165;
+    let pts, area, curve;
+    if (rand() < 0.5) {
       const n = rint(5, 8), base = shuffle(Array.from({ length: n }, (_, i) => i)).map(i => (i + rnd(0.15, 0.85)) / n * 2 * Math.PI).sort((a, b) => a - b);
       pts = base.map(t => { const r = rnd(55, 125); return [cx + r * Math.cos(t), cy + r * Math.sin(t)]; });
-      area = Math.abs(pts.reduce((s, p, i) => { const q = pts[(i + 1) % pts.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
-      kindTxt = "многоугольника"; pts.curve = false;
-    } else {                                  // кривая фигура r = R(1 + a·sin kθ), площадь πR²(1 + a²/2)
+      area = Math.abs(pts.reduce((s, p, i) => { const q = pts[(i + 1) % pts.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2; curve = false;
+    } else {
       const R = rnd(70, 105), a = rnd(0.12, 0.32), k = rint(3, 6), ph = rnd(0, 6.28);
       pts = Array.from({ length: 240 }, (_, i) => { const t = i / 240 * 2 * Math.PI, r = R * (1 + a * Math.sin(k * t + ph)); return [cx + r * Math.cos(t), cy + r * Math.sin(t)]; });
-      area = Math.PI * R * R * (1 + a * a / 2);
-      kindTxt = "фигуры"; pts.curve = true;
+      area = Math.PI * R * R * (1 + a * a / 2); curve = true;
     }
     const X0 = area / (rw * rh);
-    return { text: `Во сколько раз площадь ${kindTxt} больше площади маленького прямоугольника?`, unit: "раз",
-      draw() {
-        canvas(320);
-        ctx.strokeStyle = WHITE; ctx.lineWidth = 1.5; glow(WHITE, 8); ctx.strokeRect(40, 40, rw, rh); noGlow();
-        ctx.fillStyle = MUTED; ctx.font = "400 22px Onest, sans-serif"; ctx.textAlign = "left"; ctx.fillText("1", 40 + rw + 8, 40 + rh / 2 + 5);
-        glow(NEON, 12); ctx.fillStyle = "rgba(56,189,248,.10)"; ctx.strokeStyle = NEON; ctx.lineWidth = 2;
-        ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); ctx.stroke(); noGlow();
-      },
-      X0, impossible: x => x <= 0,
-      explain: `Точная площадь ${pts.curve ? "кривой фигуры вычислена по формуле S = πR²(1 + a²/2)" : "многоугольника вычислена по формуле площади через координаты вершин (формула шнурков)"}, затем поделена на площадь прямоугольника. Приём: мысленно «уложите» прямоугольники в фигуру рядами.` };
+    const base = g => {
+      g.strokeStyle = WHITE; g.lineWidth = 1.5; glow(g, WHITE, 8); g.strokeRect(36, 36, rw, rh); noGlow(g);
+      txt(g, "1", 36 + rw + 14, 36 + rh / 2 + 7, { align: "left" });
+      glow(g, NEON, 12); poly(g, pts, NEON, "rgba(56,189,248,.10)"); noGlow(g);
+    };
+    return { text: `Во сколько раз площадь ${curve ? "фигуры" : "многоугольника"} больше площади маленького прямоугольника?`, unit: "раз", h: 330,
+      draw: g => base(g), X0, impossible: x => x <= 0,
+      explain: `Точная площадь ${curve ? "кривой фигуры — по формуле S = πR²(1 + a²/2)" : "многоугольника — по координатам вершин (формула шнурков)"}, делённая на площадь прямоугольника. Приём: мысленно уложите прямоугольники в фигуру рядами.`,
+      explore(host) {
+        const x = explorerShell(host, "<b>Уложите прямоугольники.</b> Двигайте ползунок — сетка из таких же прямоугольников ляжет на фигуру. Целые клетки считаем за 1, обрезанные — примерно за ½.");
+        const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+        const x0 = Math.min(...xs), y0 = Math.min(...ys), x1 = Math.max(...xs), y1 = Math.max(...ys), C = [];
+        for (let yy = y0; yy < y1; yy += rh) for (let xx = x0; xx < x1; xx += rw) {
+          const corners = [[xx, yy], [xx + rw, yy], [xx, yy + rh], [xx + rw, yy + rh], [xx + rw / 2, yy + rh / 2]];
+          const ins = corners.filter(c => inPoly(c[0], c[1], pts)).length;
+          if (ins) C.push({ x: xx, y: yy, full: ins === 5 });
+        }
+        let show = 0;
+        const draw = () => { const g = prep(x.el, 330); base(g);
+          const k = Math.round(show * C.length), part = C.slice(0, k);
+          part.forEach(c => { g.fillStyle = c.full ? "rgba(56,189,248,.28)" : "rgba(251,191,36,.18)"; g.fillRect(c.x + 1, c.y + 1, rw - 2, rh - 2); g.strokeStyle = c.full ? NEON : AMBER; g.lineWidth = .8; g.strokeRect(c.x + 1, c.y + 1, rw - 2, rh - 2); });
+          const f = part.filter(c => c.full).length, h = part.length - f;
+          x.cap.innerHTML = k ? `Целых: <b>${f}</b>, обрезанных: <b>${h}</b> → оценка ≈ ${f} + ${h}/2 = <b>${fmt(f + h / 2, 1)}</b>${k === C.length ? ` · точно: <b>${fmt(X0, 2)}</b>` : ""}` : "Сдвиньте ползунок вправо.";
+        };
+        slider(x.sl, "Сетка", 0, 1, 0.01, 0, v => Math.round(v * 100) + "%", v => { show = v; draw(); });
+        draw();
+      } };
   }},
 
   mass: { topic: "eye", name: "Центр масс", type: "point", gen() {
-    const k = rint(3, 10), W = 680, H = 360, pts = [];
+    const k = rint(3, 10), H = 360, pts = [];
     for (let i = 0; i < k; i++) pts.push([rnd(60, W - 60), rnd(40, H - 40)]);
-    const cx = pts.reduce((s, p) => s + p[0], 0) / k, cy = pts.reduce((s, p) => s + p[1], 0) / k;
-    return { text: `Нажмите туда, где находится <b>центр масс</b> этих ${k} одинаковых точек.`,
-      draw(mark, show) {
-        canvas(H); glow(WHITE, 12); ctx.fillStyle = WHITE;
-        pts.forEach(p => { ctx.beginPath(); ctx.arc(p[0], p[1], 5, 0, 7); ctx.fill(); }); noGlow();
-        if (mark) { glow(NEON, 14); ctx.strokeStyle = NEON; ctx.lineWidth = 2; ctx.beginPath();
-          ctx.moveTo(mark[0] - 9, mark[1]); ctx.lineTo(mark[0] + 9, mark[1]); ctx.moveTo(mark[0], mark[1] - 9); ctx.lineTo(mark[0], mark[1] + 9); ctx.stroke(); noGlow(); }
-        if (show) { glow(MINT, 10); ctx.strokeStyle = MINT; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, 7); ctx.stroke();
-          ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.arc(cx, cy, 0.05 * W, 0, 7); ctx.stroke(); ctx.setLineDash([]); noGlow(); }
+    const cen = P => [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length];
+    const [cx, cy] = cen(pts);
+    return { text: `Нажмите туда, где находится <b>центр масс</b> этих ${k} одинаковых точек.`, h: H,
+      draw(g, mark, show) {
+        pts.forEach(p => dot(g, p[0], p[1], 5, WHITE, 12));
+        if (mark) cross(g, mark[0], mark[1], NEON);
+        if (show) { glow(g, MINT, 10); g.strokeStyle = MINT; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy, 8, 0, 7); g.stroke();
+          g.setLineDash([4, 6]); g.beginPath(); g.arc(cx, cy, 0.05 * W, 0, 7); g.stroke(); g.setLineDash([]); noGlow(g); }
       },
       X0: [cx, cy],
-      explain: "Центр масс одинаковых точек — среднее их координат: x̄ = (x₁+…+xₙ)/n, ȳ = (y₁+…+yₙ)/n. Зелёный кружок — точный ответ, пунктир — зона «отлично» (5% ширины поля). Приём: сначала найдите середину двух далёких точек, потом сдвигайте к скоплениям." };
+      explain: "Центр масс одинаковых точек — среднее их координат. Зелёный кружок — точный ответ, пунктир — зона «отлично» (5% ширины поля). Приём: найдите середину двух далёких точек и сдвигайте к скоплениям.",
+      explore(host) {
+        const x = explorerShell(host, "<b>Перетаскивайте точки.</b> Центр масс (зелёный) сразу сдвигается: он тянется туда, где точек больше.");
+        const P = pts.map(p => p.slice());
+        const draw = () => { const g = prep(x.el, H); const [mx, my] = cen(P);
+          P.forEach(p => { g.strokeStyle = "rgba(110,231,183,.18)"; g.lineWidth = 1; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(mx, my); g.stroke(); });
+          P.forEach(p => dot(g, p[0], p[1], 7, WHITE, 12));
+          glow(g, MINT, 14); g.strokeStyle = MINT; g.lineWidth = 2.5; g.beginPath(); g.arc(mx, my, 10, 0, 7); g.stroke(); noGlow(g);
+          x.cap.innerHTML = `Центр масс — это среднее ${P.length} точек по x и по y: (<b>${Math.round(mx)}</b>; <b>${Math.round(my)}</b>).`;
+        };
+        draggable(x.el, () => P.map((p, i) => ({ x: p[0], y: p[1], id: i })), (i, mx, my) => { P[i] = [Math.max(8, Math.min(W - 8, mx)), Math.max(8, Math.min(H - 8, my))]; draw(); });
+        draw();
+      } };
   }},
 
   triangle: { topic: "mind", name: "Третья сторона треугольника", gen() {
     const A = rint(5, 20), B = rint(5, 20), D = pick([30, 45, 60, 75, 90, 100, 110, 120, 135, 150]);
-    const X0 = Math.sqrt(A * A + B * B - 2 * A * B * Math.cos(D * Math.PI / 180));
+    const side = (a, b, d) => Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(d * Math.PI / 180));
+    const X0 = side(A, B, D);
     return { text: `Две стороны треугольника — <b>${A}</b> и <b>${B}</b> см, угол между ними <b>${D}°</b>. Какова третья сторона?`, unit: "см",
       X0, impossible: x => x <= Math.abs(A - B) || x >= A + B,
-      explain: `Теорема косинусов: c² = a² + b² − 2ab·cos γ = ${A}² + ${B}² − 2·${A}·${B}·cos ${D}°. Проверка здравым смыслом: третья сторона больше ${Math.abs(A - B)} и меньше ${A + B}, и чем больше угол, тем она длиннее.` };
+      explain: `Теорема косинусов: c² = a² + b² − 2ab·cos γ = ${A}² + ${B}² − 2·${A}·${B}·cos ${D}°. Здравый смысл: третья сторона больше ${Math.abs(A - B)} и меньше ${A + B}; чем больше угол, тем она длиннее.`,
+      explore(host) {
+        const x = explorerShell(host, "<b>Меняйте угол и стороны.</b> При 90° работает теорема Пифагора, а при угле, близком к 180°, третья сторона почти равна сумме двух других.");
+        let a = A, b = B, d = D;
+        const draw = () => { const g = prep(x.el, 300), r = d * Math.PI / 180;
+          const pts0 = [[0, 0], [a, 0], [b * Math.cos(r), b * Math.sin(r)]];
+          const minX = Math.min(...pts0.map(p => p[0])), maxX = Math.max(...pts0.map(p => p[0])), maxY = Math.max(...pts0.map(p => p[1]));
+          const s = Math.min(560 / (maxX - minX || 1), 230 / (maxY || 1)), ox = 340 - (minX + maxX) / 2 * s, oy = 265;
+          const P = pts0.map(p => [ox + p[0] * s, oy - p[1] * s]);
+          glow(g, NEON, 10); g.strokeStyle = NEON; g.lineWidth = 2.5; g.beginPath(); g.moveTo(...P[1]); g.lineTo(...P[0]); g.lineTo(...P[2]); g.stroke(); noGlow(g);
+          glow(g, AMBER, 12); g.strokeStyle = AMBER; g.lineWidth = 2.5; g.beginPath(); g.moveTo(...P[1]); g.lineTo(...P[2]); g.stroke(); noGlow(g);
+          g.strokeStyle = MUTED; g.lineWidth = 1; g.beginPath(); g.arc(P[0][0], P[0][1], 24, -r, 0); g.stroke();
+          const c = side(a, b, d);
+          x.cap.innerHTML = `c = √(${a}² + ${b}² − 2·${a}·${b}·cos ${d}°) = <b>${fmt(c, 2)}</b>${d === 90 ? " — теорема Пифагора" : ""} · всегда от ${Math.abs(a - b)} до ${a + b}`;
+        };
+        slider(x.sl, "Угол γ", 5, 175, 1, d, v => v + "°", v => { d = v; draw(); });
+        slider(x.sl, "Сторона a", 3, 25, 1, a, v => v, v => { a = v; draw(); });
+        slider(x.sl, "Сторона b", 3, 25, 1, b, v => v, v => { b = v; draw(); });
+        draw();
+      } };
   }},
 
   cubic: { topic: "mind", name: "Уравнение без формулы", gen() {
-    const N = rint(4, 300); let x = Math.cbrt(N);
-    for (let i = 0; i < 40; i++) x -= (x * x * x + x - N) / (3 * x * x + 1);
+    const N = rint(4, 300);
+    const root = n => { let x = Math.cbrt(n); for (let i = 0; i < 40; i++) x -= (x * x * x + x - n) / (3 * x * x + 1); return x; };
+    const X0 = root(N);
     return { text: `Решите приближённо уравнение <b>x³ + x = ${N}</b>.`, unit: "",
-      X0: x, impossible: x => x <= 0,
-      explain: `При больших x слагаемое x мало рядом с x³, поэтому x ≈ ∛${N} ≈ ${fmt(Math.cbrt(N), 2)}, а настоящий корень чуть меньше. Точно его находят численно, например методом Ньютона.` };
+      X0, impossible: x => x <= 0,
+      explain: `При больших x слагаемое x мало рядом с x³, поэтому x ≈ ∛${N} ≈ ${fmt(Math.cbrt(N), 2)}, а настоящий корень чуть меньше. Точно его находят численно, например методом Ньютона.`,
+      explore(host) {
+        const x = explorerShell(host, "<b>Двигайте уровень N.</b> Корень — там, где голубая кривая y = x³ + x пересекает уровень. Пунктир — y = x³: он почти совпадает, поэтому x ≈ ∛N.");
+        let n = N;
+        const draw = () => { const g = prep(x.el, 300), xm = 7.2, ym = 380, L = 50, R = 650, T = 20, B = 270;
+          const X = v => L + v / xm * (R - L), Y = v => B - v / ym * (B - T);
+          g.strokeStyle = DIM; g.lineWidth = 1; g.beginPath(); g.moveTo(L, T); g.lineTo(L, B); g.lineTo(R, B); g.stroke();
+          for (let i = 1; i <= 7; i++) txt(g, i, X(i), B + 22, { size: 14 });
+          g.setLineDash([5, 6]); g.strokeStyle = MUTED; g.beginPath(); for (let v = 0; v <= xm; v += .05) { const yy = Math.max(T, Y(v ** 3)); v ? g.lineTo(X(v), yy) : g.moveTo(X(v), yy); } g.stroke(); g.setLineDash([]);
+          glow(g, NEON, 10); g.strokeStyle = NEON; g.lineWidth = 2.5; g.beginPath(); for (let v = 0; v <= xm; v += .05) { const yy = Math.max(T, Y(v ** 3 + v)); v ? g.lineTo(X(v), yy) : g.moveTo(X(v), yy); } g.stroke(); noGlow(g);
+          g.strokeStyle = AMBER; g.lineWidth = 1.5; g.beginPath(); g.moveTo(L, Y(n)); g.lineTo(R, Y(n)); g.stroke(); txt(g, "N = " + n, R - 6, Y(n) - 8, { c: AMBER, size: 15, align: "right" });
+          const r = root(n); dot(g, X(r), Y(n), 7, WHITE);
+          x.cap.innerHTML = `Корень <b>${fmt(r, 3)}</b>, а ∛${n} = ${fmt(Math.cbrt(n), 3)} — разница всего ${fmt(Math.cbrt(n) - r, 3)}.`;
+        };
+        slider(x.sl, "N", 4, 360, 1, n, v => v, v => { n = v; draw(); });
+        draw();
+      } };
   }},
 
   average: { topic: "mind", name: "Среднее значение", extraTime: 10, gen() {
     const arr = Array.from({ length: 40 }, () => Math.round(10 + 990 * Math.pow(rand(), 2.2)));
-    const X0 = arr.reduce((s, v) => s + v, 0) / 40, mn = Math.min(...arr), mx = Math.max(...arr);
+    const mean = A => A.reduce((s, v) => s + v, 0) / A.length;
+    const X0 = mean(arr), mn = Math.min(...arr), mx = Math.max(...arr);
     return { text: "Каково среднее арифметическое этих 40 чисел?", numbers: arr.join(" "), unit: "",
       X0, impossible: x => x < mn || x > mx,
-      explain: `Среднее — сумма, делённая на 40. Ловушка: середина между наименьшим (${mn}) и наибольшим (${mx}) — это ${(mn + mx) / 2}, но маленьких чисел больше, поэтому среднее заметно ниже.` };
+      explain: `Среднее — сумма, делённая на 40. Ловушка: середина между наименьшим (${mn}) и наибольшим (${mx}) — это ${(mn + mx) / 2}, но маленьких чисел больше, поэтому среднее заметно ниже.`,
+      explore(host) {
+        const x = explorerShell(host, "<b>Среднее — точка равновесия.</b> Числа — грузики на линейке, треугольник — опора. Перетащите грузики: опора едет туда, где груза больше. Пунктир — середина между крайними числами.");
+        const A = arr.slice();
+        const L = 40, R = 640, X = v => L + v / 1000 * (R - L), V = px => Math.round(Math.max(0, Math.min(1000, (px - L) / (R - L) * 1000)));
+        const layout = () => { const bins = {}; return A.map((v, i) => { const b = Math.round(X(v) / 14); bins[b] = (bins[b] || 0) + 1; return { i, x: X(v), y: 190 - (bins[b] - 1) * 13 }; }); };
+        const draw = () => { const g = prep(x.el, 270), m = mean(A), lo = Math.min(...A), hi = Math.max(...A);
+          g.strokeStyle = WHITE; g.lineWidth = 2; g.beginPath(); g.moveTo(L, 200); g.lineTo(R, 200); g.stroke();
+          [0, 250, 500, 750, 1000].forEach(t => txt(g, t, X(t), 258, { size: 13 }));
+          g.setLineDash([4, 6]); g.strokeStyle = MUTED; g.beginPath(); g.moveTo(X((lo + hi) / 2), 40); g.lineTo(X((lo + hi) / 2), 200); g.stroke(); g.setLineDash([]);
+          layout().forEach(d => dot(g, d.x, d.y, 5, NEON, 8));
+          glow(g, AMBER, 12); poly(g, [[X(m), 202], [X(m) - 13, 232], [X(m) + 13, 232]], AMBER, "rgba(251,191,36,.25)"); noGlow(g);
+          x.cap.innerHTML = `Среднее <b>${fmt(m, 1)}</b> · середина крайних ${fmt((lo + hi) / 2, 1)}`;
+        };
+        draggable(x.el, () => layout().map(d => ({ x: d.x, y: d.y, id: d.i })), (i, mx) => { A[i] = V(mx); draw(); });
+        draw();
+      } };
   }},
 };
 
-// Одноразовые задачи: красивые, с одним ответом — только для обучения, каждая не более одного раза
 const s3 = Math.sqrt(3);
-const ONCE_TASKS = [
-  { q: "Какую часть объёма куба занимает вписанный в него <b>шар</b>?", X0: Math.PI / 6, ex: "Диаметр шара равен ребру куба a. V шара = (4/3)π(a/2)³ = πa³/6, V куба = a³, отношение π/6 ≈ 0,524. Инженеры обычно отвечают «половина», школьники — от 2/3 до 9/10." },
-  { q: "Какую часть площади квадрата занимает вписанный в него <b>круг</b>?", X0: Math.PI / 4, ex: "Сторона квадрата 2r. πr² / 4r² = π/4 ≈ 0,785." },
-  { q: "Какую часть объёма цилиндра, <b>описанного вокруг шара</b>, занимает сам шар?", X0: 2 / 3, ex: "Высота цилиндра 2r. V шара = (4/3)πr³, V цилиндра = 2πr³, отношение 2/3. Архимед так гордился этим, что попросил выбить шар в цилиндре на своей могиле." },
-  { q: "Какую часть объёма цилиндра занимает <b>конус</b> с тем же основанием и высотой?", X0: 1 / 3, ex: "V конуса = ⅓·S·h, V цилиндра = S·h, отношение 1/3." },
-  { q: "Какую часть площади круга занимает вписанный в него <b>квадрат</b>?", X0: 2 / Math.PI, ex: "Диагональ квадрата равна 2r, его площадь 2r². 2r² / πr² = 2/π ≈ 0,637." },
-  { q: "Какую часть объёма шара занимает вписанный в него <b>куб</b>?", X0: 2 / (Math.PI * s3), ex: "Диагональ куба a√3 = 2r, отсюда a = 2r/√3. a³ / ((4/3)πr³) = 2/(π√3) ≈ 0,368." },
-  { q: "Какую часть площади круга занимает вписанный правильный <b>шестиугольник</b>?", X0: 3 * s3 / (2 * Math.PI), ex: "Шестиугольник — 6 равносторонних треугольников со стороной r: S = (3√3/2)r². Делим на πr²: ≈ 0,827." },
-  { q: "Какую часть площади круга занимает вписанный правильный <b>треугольник</b>?", X0: 3 * s3 / (4 * Math.PI), ex: "Сторона r√3, площадь (3√3/4)r². Делим на πr²: ≈ 0,413." },
-  { q: "Какую часть площади правильного треугольника занимает вписанный в него <b>круг</b>?", X0: Math.PI / (3 * s3), ex: "r = a/(2√3), πr² = πa²/12, площадь треугольника (√3/4)a². Отношение π/(3√3) ≈ 0,605." },
-].map(t => ({ topic: "once", name: "Одноразовая задача", gen: () => ({ text: t.q + " Ответ — число от 0 до 1.", unit: "", X0: t.X0, impossible: x => x <= 0 || x >= 1, explain: t.ex }) }));
-
-/* =========================================================
-   Состояние
-   ========================================================= */
-const S = { mode: "learn", queue: [], i: 0, results: [], cur: null, curDef: null, answered: false, mark: null, timerId: null, tStart: 0, limit: 20, sessionStart: 0, name: "", code: "" };
-const CONTEST_TIME = 20;
-const STORE = "glazomer-v3-history";
-let history = [];
-try { history = JSON.parse(localStorage.getItem(STORE) || "[]"); } catch (e) {}
-const saveHist = () => { try { localStorage.setItem(STORE, JSON.stringify(history)); } catch (e) {} };
-
-function show(id) {
-  ["sHome", "sSetup", "sTask", "sFinal"].forEach(s => $(s).hidden = s !== id);
-  $("quitBtn").hidden = id !== "sTask";
-  window.scrollTo(0, 0);
+const regular = (n, r, rot, cx, cy) => Array.from({ length: n }, (_, i) => { const t = rot + i * 2 * Math.PI / n; return [cx + r * Math.cos(t), cy - r * Math.sin(t)]; });
+const circ = (g, cx, cy, r, c, f) => { g.beginPath(); g.arc(cx, cy, r, 0, 7); if (f) { g.fillStyle = f; g.fill(); } g.strokeStyle = c; g.lineWidth = 2; g.stroke(); };
+function montecarlo(host, spec) {
+  const x = explorerShell(host, "<b>Бросайте случайные точки</b> в большую фигуру. Доля точек, попавших в маленькую, приближается к ответу — так площади считают компьютеры.");
+  const cx = 340, cy = 170, R = 140, pts = [];
+  const sh = spec(cx, cy, R);
+  const draw = () => { const g = prep(x.el, 340);
+    pts.forEach(p => { g.fillStyle = p[2] ? NEON : DIM; g.fillRect(p[0] - 1.5, p[1] - 1.5, 3, 3); });
+    sh.drawOuter(g); sh.drawInner(g);
+    const k = pts.filter(p => p[2]).length;
+    x.cap.innerHTML = pts.length ? `Попало <b>${k}</b> из ${pts.length} → <b>${fmt(k / pts.length, 3)}</b> · точный ответ ${fmt(sh.X0, 3)}` : "Нажмите «Бросить точки».";
+  };
+  const row = document.createElement("div"); row.className = "row";
+  const b1 = document.createElement("button"); b1.className = "btn sm"; b1.textContent = "Бросить 300 точек";
+  const b2 = document.createElement("button"); b2.className = "btn sm plain"; b2.textContent = "Сначала";
+  b1.onclick = () => { let n = 0; while (n < 300) { const p = [cx + (Math.random() * 2 - 1) * R * 1.05, cy + (Math.random() * 2 - 1) * R * 1.05]; if (!sh.inOuter(p[0], p[1])) continue; p.push(sh.inInner(p[0], p[1])); pts.push(p); n++; } draw(); };
+  b2.onclick = () => { pts.length = 0; draw(); };
+  row.append(b1, b2); x.sl.appendChild(row); draw();
 }
+function slices(host, spec) {
+  const x = explorerShell(host, "<b>Двигайте высоту сечения.</b> Объём — это сумма тонких слоёв (принцип Кавальери). Слева фигура сбоку, справа — сечение на этой высоте.");
+  let t = 0;
+  const draw = () => { const g = prep(x.el, 300), cy = 150, S = 110;
+    spec.side(g, 170, cy, S);
+    g.strokeStyle = AMBER; g.lineWidth = 1.5; g.beginPath(); g.moveTo(40, cy - t * S); g.lineTo(300, cy - t * S); g.stroke();
+    const s = spec.cut(t);
+    const shape = (k, r, c, f) => { if (r <= 0) return; if (k === "circle") circ(g, 500, cy, r * S, c, f); else { g.fillStyle = f; g.fillRect(500 - r * S, cy - r * S, 2 * r * S, 2 * r * S); g.strokeStyle = c; g.lineWidth = 2; g.strokeRect(500 - r * S, cy - r * S, 2 * r * S, 2 * r * S); } };
+    glow(g, WHITE, 6); shape(s.outer[0], s.outer[1], WHITE, "rgba(233,243,255,.04)"); noGlow(g);
+    glow(g, NEON, 10); shape(s.inner[0], s.inner[1], NEON, "rgba(56,189,248,.20)"); noGlow(g);
+    const ar = (k, r) => r <= 0 ? 0 : k === "circle" ? Math.PI * r * r : 4 * r * r;
+    const q = ar(...s.outer) ? ar(...s.inner) / ar(...s.outer) : 0;
+    x.cap.innerHTML = `В этом слое внутренняя фигура занимает <b>${fmt(q, 3)}</b>. Среднее по всем слоям = ответ <b>${fmt(spec.X0, 3)}</b>.`;
+  };
+  slider(x.sl, "Высота", -1, 1, 0.01, 0, v => fmt(v, 2), v => { t = v; draw(); });
+  draw();
+}
+const sideSquare = (g, cx, cy, S) => { g.strokeStyle = WHITE; g.lineWidth = 1.5; g.strokeRect(cx - S, cy - S, 2 * S, 2 * S); };
+const sideCircle = (g, cx, cy, S) => { glow(g, NEON, 8); circ(g, cx, cy, S, NEON, "rgba(56,189,248,.12)"); noGlow(g); };
+const ringOuter = (cx, cy, R) => ({ inOuter: (x, y) => Math.hypot(x - cx, y - cy) <= R, drawOuter: g => { g.strokeStyle = WHITE; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke(); } });
+const ONCE = [
+  { q: "Какую часть объёма куба занимает вписанный в него <b>шар</b>?", X0: Math.PI / 6, ex: "Диаметр шара равен ребру куба a. V шара = (4/3)π(a/2)³ = πa³/6, V куба = a³, отношение π/6 ≈ 0,524. Инженеры обычно отвечают «половина», школьники — от 2/3 до 9/10.",
+    x: h => slices(h, { X0: Math.PI / 6, side: (g, cx, cy, S) => { sideSquare(g, cx, cy, S); sideCircle(g, cx, cy, S); }, cut: t => ({ outer: ["square", 1], inner: ["circle", Math.sqrt(Math.max(0, 1 - t * t))] }) }) },
+  { q: "Какую часть площади квадрата занимает вписанный в него <b>круг</b>?", X0: Math.PI / 4, ex: "Сторона квадрата 2r. πr² / 4r² = π/4 ≈ 0,785.",
+    x: h => montecarlo(h, (cx, cy, R) => ({ X0: Math.PI / 4, inOuter: (x, y) => Math.abs(x - cx) <= R && Math.abs(y - cy) <= R, inInner: (x, y) => Math.hypot(x - cx, y - cy) <= R,
+      drawOuter: g => { g.strokeStyle = WHITE; g.lineWidth = 1.5; g.strokeRect(cx - R, cy - R, 2 * R, 2 * R); }, drawInner: g => { glow(g, NEON, 8); circ(g, cx, cy, R, NEON); noGlow(g); } })) },
+  { q: "Какую часть объёма цилиндра, <b>описанного вокруг шара</b>, занимает сам шар?", X0: 2 / 3, ex: "Высота цилиндра 2r. V шара = (4/3)πr³, V цилиндра = 2πr³, отношение 2/3. Архимед так гордился этим открытием, что попросил выбить шар в цилиндре на своей могиле.",
+    x: h => slices(h, { X0: 2 / 3, side: (g, cx, cy, S) => { sideSquare(g, cx, cy, S); sideCircle(g, cx, cy, S); }, cut: t => ({ outer: ["circle", 1], inner: ["circle", Math.sqrt(Math.max(0, 1 - t * t))] }) }) },
+  { q: "Какую часть объёма цилиндра занимает <b>конус</b> с тем же основанием и высотой?", X0: 1 / 3, ex: "V конуса = ⅓·S·h, V цилиндра = S·h, отношение 1/3.",
+    x: h => slices(h, { X0: 1 / 3, side: (g, cx, cy, S) => { sideSquare(g, cx, cy, S); glow(g, NEON, 8); poly(g, [[cx, cy - S], [cx - S, cy + S], [cx + S, cy + S]], NEON, "rgba(56,189,248,.12)"); noGlow(g); }, cut: t => ({ outer: ["circle", 1], inner: ["circle", (1 - t) / 2] }) }) },
+  { q: "Какую часть площади круга занимает вписанный в него <b>квадрат</b>?", X0: 2 / Math.PI, ex: "Диагональ квадрата равна 2r, его площадь 2r². 2r² / πr² = 2/π ≈ 0,637.",
+    x: h => montecarlo(h, (cx, cy, R) => { const P = regular(4, R, Math.PI / 4, cx, cy); return { X0: 2 / Math.PI, ...ringOuter(cx, cy, R), inInner: (x, y) => inPoly(x, y, P), drawInner: g => { glow(g, NEON, 8); poly(g, P, NEON); noGlow(g); } }; }) },
+  { q: "Какую часть объёма шара занимает вписанный в него <b>куб</b>?", X0: 2 / (Math.PI * s3), ex: "Диагональ куба a√3 = 2r, отсюда a = 2r/√3. a³ / ((4/3)πr³) = 2/(π√3) ≈ 0,368.",
+    x: h => slices(h, { X0: 2 / (Math.PI * s3), side: (g, cx, cy, S) => { g.strokeStyle = WHITE; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy, S, 0, 7); g.stroke(); const a = S / s3; glow(g, NEON, 8); g.fillStyle = "rgba(56,189,248,.12)"; g.fillRect(cx - a * Math.SQRT2, cy - a, 2 * a * Math.SQRT2, 2 * a); g.strokeStyle = NEON; g.lineWidth = 2; g.strokeRect(cx - a * Math.SQRT2, cy - a, 2 * a * Math.SQRT2, 2 * a); noGlow(g); },
+      cut: t => ({ outer: ["circle", Math.sqrt(Math.max(0, 1 - t * t))], inner: ["square", Math.abs(t) <= 1 / s3 ? 1 / s3 : 0] }) }) },
+  { q: "Какую часть площади круга занимает вписанный правильный <b>шестиугольник</b>?", X0: 3 * s3 / (2 * Math.PI), ex: "Шестиугольник — 6 равносторонних треугольников со стороной r: S = (3√3/2)r². Делим на πr²: ≈ 0,827.",
+    x: h => montecarlo(h, (cx, cy, R) => { const P = regular(6, R, 0, cx, cy); return { X0: 3 * s3 / (2 * Math.PI), ...ringOuter(cx, cy, R), inInner: (x, y) => inPoly(x, y, P), drawInner: g => { glow(g, NEON, 8); poly(g, P, NEON); noGlow(g); } }; }) },
+  { q: "Какую часть площади круга занимает вписанный правильный <b>треугольник</b>?", X0: 3 * s3 / (4 * Math.PI), ex: "Сторона r√3, площадь (3√3/4)r². Делим на πr²: ≈ 0,413.",
+    x: h => montecarlo(h, (cx, cy, R) => { const P = regular(3, R, Math.PI / 2, cx, cy); return { X0: 3 * s3 / (4 * Math.PI), ...ringOuter(cx, cy, R), inInner: (x, y) => inPoly(x, y, P), drawInner: g => { glow(g, NEON, 8); poly(g, P, NEON); noGlow(g); } }; }) },
+  { q: "Какую часть площади правильного треугольника занимает вписанный в него <b>круг</b>?", X0: Math.PI / (3 * s3), ex: "r = a/(2√3), πr² = πa²/12, площадь треугольника (√3/4)a². Отношение π/(3√3) ≈ 0,605.",
+    x: h => montecarlo(h, (cx, cy, R) => { const oy = cy + R * 0.15, P = regular(3, R, Math.PI / 2, cx, oy), r = R / 2; return { X0: Math.PI / (3 * s3), inOuter: (x, y) => inPoly(x, y, P), inInner: (x, y) => Math.hypot(x - cx, y - oy) <= r,
+      drawOuter: g => poly(g, P, WHITE, null, 1.5), drawInner: g => { glow(g, NEON, 8); circ(g, cx, oy, r, NEON); noGlow(g); } }; }) },
+];
+const ONCE_TASKS = ONCE.map(t => ({ topic: "once", name: "Одноразовая задача", gen: () => ({ text: t.q + " Ответ — число от 0 до 1.", unit: "", X0: t.X0, impossible: x => x <= 0 || x >= 1, explain: t.ex, explore: t.x }) }));
 
-/* ---------- настройка ---------- */
+const hcv = $("hcv"); let tryT = 0.37, tryDone = false, tryStreak = 0;
+function tryDraw(mark) {
+  const g = prep(hcv, 150), y = 80, X = v => SEG.L + v * (SEG.R - SEG.L);
+  glow(g, NEON, 10); g.strokeStyle = NEON; g.lineWidth = 2; g.beginPath(); g.moveTo(SEG.L, y); g.lineTo(SEG.R, y); g.stroke();
+  [SEG.L, SEG.R].forEach(x => { g.beginPath(); g.moveTo(x, y - 10); g.lineTo(x, y + 10); g.stroke(); }); noGlow(g);
+  txt(g, "0", SEG.L, y + 50, { size: 30 }); txt(g, "1", SEG.R, y + 50, { size: 30 });
+  if (mark != null) { cross(g, X(mark), y, AMBER); dot(g, X(tryT), y, 9, MINT, 16); txt(g, fmt(tryT, 2), X(tryT), y - 28, { c: MINT, size: 30 }); }
+}
+function tryNew() { tryT = Math.round((0.05 + Math.random() * 0.9) * 100) / 100; tryDone = false; $("tryNum").textContent = fmt(tryT, 2); $("tryRes").textContent = "Без расчётов — просто на глаз."; $("tryNext").hidden = true; tryDraw(); }
+hcv.addEventListener("pointerdown", e => {
+  if (tryDone) return; tryDone = true;
+  const [x] = toCanvas(hcv, e), v = Math.max(0, Math.min(1, (x - SEG.L) / (SEG.R - SEG.L))), err = Math.abs(v - tryT);
+  tryDraw(v);
+  const g = err < 0.02 ? "excellent" : err < 0.05 ? "good" : err < 0.1 ? "sat" : "bad";
+  tryStreak = g === "excellent" ? tryStreak + 1 : 0;
+  $("tryRes").innerHTML = `<span><strong class="${g}">${GRADES[g][2]} ${GRADES[g][0]}</strong> · вы нажали ${fmt(v, 2)}, промах ${fmt(err, 2)}${tryStreak > 1 ? ` · серия ${tryStreak} 🔥` : ""}</span>`;
+  $("tryNext").hidden = false; $("tryNext").focus({ preventScroll: true });
+});
+$("tryNext").onclick = tryNew;
+
+const S = { mode: "learn", queue: [], i: 0, results: [], cur: null, def: null, answered: false, mark: null, timerId: null, tStart: 0, limit: 20, t0: 0, name: "", code: "" };
+const CONTEST_TIME = 20;
+const STORE = "glazomer-v4-history", DAYSTORE = "glazomer-v4-day";
+let history = [];
+try { history = JSON.parse(localStorage.getItem(STORE) || localStorage.getItem("glazomer-v3-history") || "[]"); } catch (e) {}
+const saveHist = () => { try { localStorage.setItem(STORE, JSON.stringify(history)); } catch (e) {} };
+const getDay = () => { try { const d = JSON.parse(localStorage.getItem(DAYSTORE) || "null"); return d && d.date === todayKey() ? d : null; } catch (e) { return null; } };
+
+function show(id) { ["sHome", "sSetup", "sTask", "sFinal"].forEach(s => $(s).hidden = s !== id); $("quitBtn").hidden = id !== "sTask"; window.scrollTo(0, 0); }
+
 function openSetup(mode) {
-  S.mode = mode;
-  const contest = mode === "contest";
+  if (mode === "daily") return startDaily();
+  S.mode = mode; const contest = mode === "contest";
   $("setupTitle").textContent = contest ? "Соревнование" : "Обучение";
   $("setupLead").textContent = contest
     ? `На каждую задачу ${CONTEST_TIME} секунд, подсказок нет, переход к следующей — автоматический. Только задачи со случайными данными.`
-    : "Время не ограничено — секундомер просто показывает, сколько вы думали. После каждой задачи — точный ответ и объяснение.";
-  $("fName").hidden = !contest; $("fCode").hidden = !contest;
-  $("chipOnce").hidden = contest;
-  updateEstimate();
-  show("sSetup");
-  if (contest) $("nameIn").focus();
+    : "Время не ограничено — секундомер просто показывает, сколько вы думали. После каждой задачи — точный ответ и рисунок, который можно двигать.";
+  $("fName").hidden = !contest; $("fCode").hidden = !contest; $("chipOnce").hidden = contest;
+  updateEstimate(); show("sSetup"); if (contest) $("nameIn").focus();
 }
-function selTopics() { return [...$("topics").querySelectorAll("input:checked")].map(i => i.value).filter(v => S.mode === "learn" || v !== "once"); }
-function selCount() { return +$("counts").querySelector("input:checked").value; }
+const selTopics = () => [...$("topics").querySelectorAll("input:checked")].map(i => i.value).filter(v => S.mode === "learn" || v !== "once");
+const selCount = () => +$("counts").querySelector("input:checked").value;
 function updateEstimate() {
   const n = selCount(), t = selTopics();
-  $("setupWarn").hidden = t.length > 0; $("setupWarn").textContent = "Выберите хотя бы одну тему.";
-  $("goBtn").disabled = !t.length;
-  if (S.mode === "contest") {
-    const mins = Math.ceil(n * (CONTEST_TIME + 5) / 60);
-    $("estimate").innerHTML = `Всего <b>${n} задач</b>, по ${CONTEST_TIME} секунд на каждую. Это примерно <b>${mins} мин</b>. В конце — общая оценка и разбор.`;
-  } else {
-    $("estimate").innerHTML = `Всего <b>${n} задач</b>. Задачи не повторяются, одноразовые встречаются не больше одного раза.`;
-  }
+  $("setupWarn").hidden = t.length > 0; $("goBtn").disabled = !t.length;
+  $("estimate").innerHTML = S.mode === "contest"
+    ? `Всего <b>${n} задач</b>, по ${CONTEST_TIME} секунд. Это примерно <b>${Math.ceil(n * (CONTEST_TIME + 5) / 60)} мин</b>. В конце — общая оценка и разбор.`
+    : `Всего <b>${n} задач</b>. Задачи не повторяются; одноразовые встречаются не больше одного раза.`;
 }
-$("topics").addEventListener("change", updateEstimate);
-$("counts").addEventListener("change", updateEstimate);
+$("topics").addEventListener("change", updateEstimate); $("counts").addEventListener("change", updateEstimate);
 
-/* ---------- очередь задач без повторов ---------- */
 function buildQueue(n, topics) {
-  const randomKeys = Object.keys(RANDOM_TASKS).filter(k => topics.includes(RANDOM_TASKS[k].topic));
-  let once = topics.includes("once") ? shuffle(ONCE_TASKS) : [];
-  const q = []; let bag = [];
-  // доля одноразовых в обучении — не больше трети
-  const onceMax = randomKeys.length ? Math.min(once.length, Math.floor(n / 3)) : Math.min(once.length, n);
+  const keys = Object.keys(RANDOM_TASKS).filter(k => topics.includes(RANDOM_TASKS[k].topic));
+  const once = topics.includes("once") ? shuffle(ONCE_TASKS) : [];
+  const onceMax = keys.length ? Math.min(once.length, Math.floor(n / 3)) : Math.min(once.length, n);
   const onceSlots = new Set(shuffle(Array.from({ length: n }, (_, i) => i)).slice(0, onceMax));
+  const q = []; let bag = [];
   for (let i = 0; i < n; i++) {
     if (onceSlots.has(i) && once.length) { q.push(once.pop()); continue; }
-    if (!randomKeys.length) break;
-    if (!bag.length) { bag = shuffle(randomKeys); if (q.length && bag[0] === q[q.length - 1].key && bag.length > 1) bag.push(bag.shift()); }
+    if (!keys.length) break;
+    if (!bag.length) { bag = shuffle(keys); if (q.length && bag[0] === q[q.length - 1].key && bag.length > 1) bag.push(bag.shift()); }
     const k = bag.shift(); q.push({ ...RANDOM_TASKS[k], key: k });
   }
   return q;
 }
-
+function begin(queue) {
+  S.queue = queue; S.i = 0; S.results = []; S.t0 = performance.now();
+  $("pAll").textContent = queue.length;
+  $("pMode").textContent = S.mode === "contest" ? (S.name || "Соревнование") : S.mode === "daily" ? "Глазомер дня" : "Обучение";
+  $("dots").innerHTML = queue.map(() => "<i></i>").join("");
+  show("sTask"); nextTask();
+}
 function start() {
   const topics = selTopics(); if (!topics.length) return;
   S.name = $("nameIn").value.trim(); S.code = $("codeIn").value.trim().toUpperCase();
   rand = S.mode === "contest" && S.code ? seeded(S.code) : Math.random;
-  S.queue = buildQueue(selCount(), topics);
-  S.i = 0; S.results = []; S.sessionStart = performance.now();
-  $("pAll").textContent = S.queue.length;
-  $("pMode").textContent = S.mode === "contest" ? (S.name || "Соревнование") : "Обучение";
-  show("sTask");
-  nextTask();
+  begin(buildQueue(selCount(), topics));
+}
+function startDaily() {
+  S.mode = "daily";
+  const done = getDay();
+  if (done) return showFinal(done.final, false);
+  S.name = ""; S.code = "";
+  rand = seeded("DAY-" + todayKey());
+  begin(buildQueue(5, ["eye", "mind"]));
 }
 
-/* ---------- одна задача ---------- */
+function paintDots() {
+  [...$("dots").children].forEach((d, i) => { d.className = i === S.i && i >= S.results.length ? "cur" : i < S.results.length ? (S.mode === "learn" ? S.results[i].g : "done") : ""; });
+}
 function nextTask() {
   if (S.i >= S.queue.length) return finish();
-  const def = S.queue[S.i];
-  S.curDef = def; S.cur = def.gen(); S.answered = false; S.mark = null;
+  const def = S.queue[S.i]; S.def = def; S.cur = def.gen(); S.answered = false; S.mark = null;
   const isPoint = def.type === "point";
-  $("pNow").textContent = S.i + 1; $("pFill").style.width = `${S.i / S.queue.length * 100}%`;
+  $("pNow").textContent = S.i + 1; paintDots();
   $("kind").textContent = def.name;
   $("task").innerHTML = S.cur.text + (S.cur.numbers ? `<div class="numbers">${S.cur.numbers}</div>` : "");
-  cv.hidden = true; cv.classList.toggle("clickable", isPoint);
-  if (S.cur.draw) S.cur.draw();
-  $("answerZone").hidden = false; $("feedback").hidden = true; $("accepted").hidden = true;
+  const cv = $("cv"); cv.hidden = true; cv.classList.toggle("clickable", isPoint);
+  if (S.cur.draw) S.cur.draw(prep(cv, S.cur.h));
+  $("answerZone").hidden = false; $("feedback").hidden = true; $("accepted").hidden = true; $("xHost").innerHTML = "";
   $("answerRow").hidden = isPoint; $("clickSend").hidden = !isPoint; $("clickSend").disabled = true;
   $("unit").textContent = S.cur.unit || "";
   $("ans").value = ""; $("ans").disabled = false; $("sendBtn").disabled = false;
-  $("hint").textContent = isPoint ? "Нажмите на поле. Точку можно переставить, затем «Ответить»."
-    : "Дробью (3/7) или десятичным числом (0,43). Enter — ответить.";
+  $("hint").textContent = isPoint ? "Нажмите на поле. Точку можно переставить, затем «Ответить»." : "Дробью (3/7) или десятичным числом (0,43). Enter — ответить.";
   if (!isPoint) $("ans").focus({ preventScroll: true });
   startTimer();
 }
-
 function startTimer() {
   cancelAnimationFrame(S.timerId);
-  const contest = S.mode === "contest";
-  S.limit = contest ? CONTEST_TIME + (S.curDef.extraTime || 0) : 0;
-  S.tStart = performance.now();
-  $("timer").classList.toggle("free", !contest);
+  const timed = S.mode !== "learn";
+  S.limit = timed ? CONTEST_TIME + (S.def.extraTime || 0) : 0; S.tStart = performance.now();
+  $("timer").classList.toggle("free", !timed);
   const tick = now => {
     const el = (now - S.tStart) / 1000;
-    if (contest) {
+    if (timed) {
       const left = Math.max(0, S.limit - el);
-      $("bar").style.transform = `scaleX(${left / S.limit})`;
-      $("timer").classList.toggle("low", left < 5);
+      $("bar").style.transform = `scaleX(${left / S.limit})`; $("timer").classList.toggle("low", left < 5);
       $("tl").textContent = `${Math.ceil(left)} с`;
       if (left <= 0) { submit(true); return; }
-    } else {
-      $("bar").style.transform = "scaleX(1)"; $("timer").classList.remove("low");
-      $("tl").textContent = `Вы думаете ${Math.floor(el)} с · время не ограничено`;
-    }
+    } else { $("bar").style.transform = "scaleX(1)"; $("timer").classList.remove("low"); $("tl").textContent = `Вы думаете ${Math.floor(el)} с · время не ограничено`; }
     S.timerId = requestAnimationFrame(tick);
   };
   S.timerId = requestAnimationFrame(tick);
 }
-
-cv.addEventListener("click", e => {
-  if (!S.cur || S.answered || S.curDef.type !== "point") return;
-  const r = cv.getBoundingClientRect();
-  S.mark = [(e.clientX - r.left) * 680 / r.width, (e.clientY - r.top) * canvasH / r.height];
-  S.cur.draw(S.mark); $("clickSend").disabled = false;
+$("cv").addEventListener("pointerdown", e => {
+  if (!S.cur || S.answered || S.def.type !== "point") return;
+  S.mark = toCanvas($("cv"), e); S.cur.draw(prep($("cv"), S.cur.h), S.mark); $("clickSend").disabled = false;
 });
-
 function evaluate(timeUp) {
-  const def = S.curDef, cur = S.cur;
-  if (def.type === "point") {
-    const [cx, cy] = cur.X0;
-    const err = S.mark ? Math.hypot(S.mark[0] - cx, S.mark[1] - cy) / 680 : Infinity;
-    const g = S.mark ? gradeBy(err, [0.05, 0.10, 0.20]) : "bad";
-    return { g, err, X0s: "точка", Xs: S.mark ? "точка" : "—", absS: S.mark ? `${pct(err)} поля` : "—", note: S.mark ? "" : (timeUp ? "Время вышло" : "Нет ответа") };
+  const cur = S.cur;
+  if (S.def.type === "point") {
+    const [cx, cy] = cur.X0, err = S.mark ? Math.hypot(S.mark[0] - cx, S.mark[1] - cy) / W : Infinity;
+    return { g: S.mark ? gradeBy(err, [0.05, 0.10, 0.20]) : "bad", err, X0s: "точка", Xs: S.mark ? "точка" : "—", absS: S.mark ? `${pct(err)} поля` : "—", note: S.mark ? "" : (timeUp ? "Время вышло" : "Нет ответа"), X: S.mark };
   }
   const X = parseAnswer($("ans").value), X0 = cur.X0;
   const err = Number.isFinite(X) && X > 0 ? Math.abs(Math.log(X / X0)) : Infinity;
@@ -648,117 +858,124 @@ function evaluate(timeUp) {
   else if (cur.impossible(X)) { g = "bad"; note = "Невозможный ответ"; }
   else g = gradeBy(err, [0.10, 0.20, 0.40]);
   const d = X0 < 1 ? 3 : X0 < 100 ? 2 : 1;
-  return { g, err, X0s: fmt(X0, d) + (cur.unit === "°" ? "°" : ""), Xs: Number.isFinite(X) ? fmt(X, d + 1) : "—", absS: Number.isFinite(X) ? fmt(Math.abs(X - X0), d + 1) : "—", note };
+  return { g, err, X, X0s: fmt(X0, d) + (cur.unit === "°" ? "°" : ""), Xs: Number.isFinite(X) ? fmt(X, d + 1) : "—", absS: Number.isFinite(X) ? fmt(Math.abs(X - X0), d + 1) : "—", note };
 }
-
 function submit(timeUp = false) {
   if (!S.cur || S.answered) return;
   S.answered = true; cancelAnimationFrame(S.timerId);
   const secs = (performance.now() - S.tStart) / 1000;
   $("ans").disabled = true; $("sendBtn").disabled = true; $("clickSend").disabled = true;
   const r = evaluate(timeUp);
-  S.results.push({ name: S.curDef.name, text: S.cur.text.replace(/<[^>]+>/g, ""), explain: S.cur.explain, secs, ...r });
+  S.results.push({ name: S.def.name, text: S.cur.text.replace(/<[^>]+>/g, ""), cur: S.cur, secs, ...r });
 
-  if (S.mode === "contest") {                       // без комментариев, автоматический переход (замечание 2.2)
+  if (S.mode !== "learn") {
     $("accepted").hidden = false; $("accepted").textContent = timeUp ? "Время вышло" : "Ответ принят";
-    $("answerZone").hidden = true;
-    setTimeout(() => { S.i++; nextTask(); }, 700);
+    $("answerZone").hidden = true; paintDots();
+    setTimeout(() => { S.i++; nextTask(); }, 650);
     return;
   }
-  // обучение: показываем оценку и объяснение
-  if (S.curDef.type === "point") S.cur.draw(S.mark, true);
+  const cv = $("cv");
+  if (S.cur.draw && S.def.type === "point") S.cur.draw(prep(cv, S.cur.h), S.mark, true);
+  else if (S.cur.draw) S.cur.draw(prep(cv, S.cur.h), r.X);
+  paintDots();
   $("tl").textContent = `Ответ за ${secs.toFixed(1).replace(".", ",")} с`;
   $("grade").textContent = r.note || GRADES[r.g][0]; $("grade").className = "grade " + r.g;
   $("congrats").textContent = r.g === "excellent" ? "Поздравляем! Ваш глазомер почти точно попал в ответ." : "";
-  $("rX0").textContent = r.X0s; $("rX").textContent = r.Xs; $("rAbs").textContent = r.absS;
-  $("rRel").textContent = Number.isFinite(r.err) ? pct(r.err) : "—";
+  $("rX0").textContent = r.X0s; $("rX").textContent = r.Xs; $("rAbs").textContent = r.absS; $("rRel").textContent = Number.isFinite(r.err) ? pct(r.err) : "—";
   $("explain").textContent = S.cur.explain;
+  if (S.cur.explore) S.cur.explore($("xHost"));
   $("nextBtn").textContent = S.i + 1 < S.queue.length ? "Дальше" : "Итог";
   $("feedback").hidden = false; $("nextBtn").focus({ preventScroll: true });
-  $("feedback").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
+  $("feedback").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
 }
 
-/* ---------- итог ---------- */
-let lastShare = "";
+let shareText = "";
 function finish() {
   cancelAnimationFrame(S.timerId);
   const n = S.results.length; if (!n) return goHome();
   const pts = S.results.reduce((s, r) => s + GRADES[r.g][1], 0), max = n * 3, share = pts / max;
   const fin = share >= 0.8 ? "excellent" : share >= 0.6 ? "good" : share >= 0.4 ? "sat" : "bad";
-  const finished = S.results.filter(r => Number.isFinite(r.err));
-  const avg = finished.length ? finished.reduce((s, r) => s + r.err, 0) / finished.length : NaN;
-  const exc = S.results.filter(r => r.g === "excellent").length;
-  const total = (performance.now() - S.sessionStart) / 1000;
-  const timeS = total >= 60 ? `${Math.floor(total / 60)} мин ${Math.round(total % 60)} с` : `${Math.round(total)} с`;
-
-  $("pFill").style.width = "100%";
-  $("finKind").textContent = S.mode === "contest" ? `Соревнование${S.name ? " · " + S.name : ""}` : "Обучение";
-  $("finGrade").textContent = GRADES[fin][0]; $("finGrade").className = fin;
-  $("finPts").textContent = pts; $("finOf").textContent = `из ${max} баллов · ${Math.round(share * 100)}%`;
-  $("finExc").textContent = `${exc} из ${n}`; $("finAvg").textContent = pct(avg); $("finTime").textContent = timeS;
-  $("finCode").textContent = S.code || "случайный";
-  $("review").innerHTML = "";
-  S.results.forEach((r, i) => {
+  const ok = S.results.filter(r => Number.isFinite(r.err));
+  const avg = ok.length ? ok.reduce((s, r) => s + r.err, 0) / ok.length : NaN;
+  const total = (performance.now() - S.t0) / 1000;
+  const final = { mode: S.mode, name: S.name, code: S.code, pts, max, fin, n, avg: Number.isFinite(avg) ? avg : null,
+    exc: S.results.filter(r => r.g === "excellent").length, emo: S.results.map(r => GRADES[r.g][2]).join(""),
+    time: total >= 60 ? `${Math.floor(total / 60)} мин ${Math.round(total % 60)} с` : `${Math.round(total)} с`,
+    date: new Date().toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) };
+  history.push({ id: Date.now(), ...final }); saveHist();
+  if (S.mode === "daily") { try { localStorage.setItem(DAYSTORE, JSON.stringify({ date: todayKey(), final })); } catch (e) {} }
+  showFinal(final, true);
+}
+function showFinal(f, withReview) {
+  const share = f.pts / f.max, day = new Date().toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+  $("finKind").textContent = f.mode === "contest" ? `Соревнование${f.name ? " · " + f.name : ""}` : f.mode === "daily" ? `Глазомер дня · ${day}` : "Обучение";
+  $("finGrade").textContent = GRADES[f.fin][0]; $("finGrade").className = f.fin;
+  $("finPts").textContent = f.pts; $("finOf").textContent = `из ${f.max} баллов · ${Math.round(share * 100)}%`;
+  $("finEmo").textContent = f.emo;
+  $("finExc").textContent = `${f.exc} из ${f.n}`; $("finAvg").textContent = pct(f.avg ?? NaN); $("finTime").textContent = f.time;
+  $("finCode").textContent = f.mode === "daily" ? "общий на сегодня" : (f.code || "случайный");
+  const review = $("review"); review.innerHTML = "";
+  if (withReview) S.results.forEach((r, i) => {
     const li = document.createElement("li");
     li.innerHTML = `<details><summary><span class="n">${i + 1}</span><span class="t">${r.name}<small>X₀ ${r.X0s} · ваш ${r.Xs}</small></span>
-      <span class="e">${Number.isFinite(r.err) ? pct(r.err) : "—"}</span><span class="g ${r.g}">${r.note || GRADES[r.g][0]}</span></summary>
-      <div class="body"></div></details>`;
-    li.querySelector(".body").textContent = `${r.text} — ${r.explain}`;
-    $("review").appendChild(li);
+      <span class="e">${Number.isFinite(r.err) ? pct(r.err) : "—"}</span><span class="g ${r.g}">${GRADES[r.g][2]} ${r.note || GRADES[r.g][0]}</span></summary>
+      <div class="body"><p></p><div class="xh"></div></div></details>`;
+    li.querySelector("p").textContent = `${r.text} — ${r.cur.explain}`;
+    const det = li.querySelector("details");
+    det.addEventListener("toggle", () => { if (det.open && r.cur.explore && !det.dataset.done) { det.dataset.done = 1; r.cur.explore(li.querySelector(".xh")); } });
+    review.appendChild(li);
   });
-
-  const date = new Date().toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
-  lastShare = [
-    "Интеллектуальный глазомер в математике",
-    `Режим: ${S.mode === "contest" ? "соревнование" : "обучение"}`,
-    S.name ? `Участник: ${S.name}` : null,
-    `Вариант: ${S.code || "случайный"}`,
-    `Баллы: ${pts} из ${max} (${Math.round(share * 100)}%) — ${GRADES[fin][0].toLowerCase()}`,
-    `«Отлично»: ${exc} из ${n}; средняя ошибка: ${pct(avg)}; время: ${timeS}`,
-    date,
-  ].filter(Boolean).join("\n");
-
-  history.push({ id: Date.now(), mode: S.mode, name: S.name, code: S.code, pts, max, fin, avg: Number.isFinite(avg) ? avg : null, n, date });
-  saveHist(); renderHist();
-  $("copied").hidden = true;
+  review.parentElement.hidden = !withReview;
+  const title = f.mode === "daily" ? `Глазомер дня · ${day}` : f.mode === "contest" ? "Глазомер · соревнование" : "Глазомер · обучение";
+  shareText = [title, f.name || null, f.mode === "contest" && f.code ? `Вариант ${f.code}` : null, `${f.emo}  ${f.pts}/${f.max}`, `Средняя ошибка ${pct(f.avg ?? NaN)}`, SITE].filter(Boolean).join("\n");
+  $("againBtn").hidden = f.mode === "daily"; $("copied").hidden = true;
   show("sFinal");
 }
-
-$("copyBtn").onclick = async () => {
-  try { await navigator.clipboard.writeText(lastShare); }
-  catch (e) { const t = document.createElement("textarea"); t.value = lastShare; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (e2) {} t.remove(); }
+$("shareBtn").onclick = async () => {
+  try { if (navigator.share && matchMedia("(pointer: coarse)").matches) { await navigator.share({ text: shareText }); return; } await navigator.clipboard.writeText(shareText); }
+  catch (e) { const t = document.createElement("textarea"); t.value = shareText; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (e2) {} t.remove(); }
   $("copied").hidden = false;
 };
 
-/* ---------- история ---------- */
-function renderHist() {
+function renderHome() {
+  const d = getDay();
+  $("dayDesc").textContent = d ? "Сегодня вы уже сыграли. Новый глазомер — завтра." : "5 задач — сегодня одинаковые для всех. Результат можно отправить друзьям.";
+  $("dayEmo").hidden = !d; if (d) $("dayEmo").textContent = `${d.final.emo}  ${d.final.pts}/${d.final.max}`;
+  $("dayGo").textContent = d ? "Посмотреть результат →" : "Начать →";
   const ul = $("hist"); ul.innerHTML = "";
-  [...history].reverse().forEach(h => {
+  [...history].reverse().slice(0, 30).forEach(h => {
     const li = document.createElement("li");
-    li.innerHTML = `<div class="nm">${h.mode === "contest" ? "Соревнование" : "Обучение"}${h.name ? " · " + h.name.replace(/[<>&]/g, "") : ""}<small>${h.n} задач · ${h.date}${h.code ? " · вариант " + h.code.replace(/[<>&]/g, "") : ""}</small></div>
-      <div class="sc ${h.fin}">${h.pts} из ${h.max}</div>`;
-    const b = document.createElement("button"); b.className = "del"; b.textContent = "×";
-    b.setAttribute("aria-label", "Удалить этот результат");
-    b.onclick = () => { history = history.filter(x => x.id !== h.id); saveHist(); renderHist(); };
+    const label = h.mode === "contest" ? "Соревнование" : h.mode === "daily" ? "Глазомер дня" : "Обучение";
+    li.innerHTML = `<div class="nm">${label}${h.name ? " · " + String(h.name).replace(/[<>&]/g, "") : ""}<small>${h.emo || ""} · ${h.date}</small></div><div class="sc ${h.fin}">${h.pts} из ${h.max}</div>`;
+    const b = document.createElement("button"); b.className = "del"; b.textContent = "×"; b.setAttribute("aria-label", "Удалить этот результат");
+    b.onclick = () => { history = history.filter(x => x.id !== h.id); saveHist(); renderHome(); };
     li.appendChild(b); ul.appendChild(li);
   });
   $("histEmpty").hidden = history.length > 0; $("clearBtn").hidden = !history.length;
+  const last = history.slice(-12), sp = $("spark");
+  if (last.length < 2) { sp.innerHTML = ""; return; }
+  const w = 760, h = 90, xs = i => 10 + i * (w - 20) / (last.length - 1), ys = v => h - 12 - v * (h - 28);
+  const pts = last.map((r, i) => `${xs(i)},${ys(r.pts / r.max)}`).join(" ");
+  sp.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="График результатов последних попыток">
+    <line x1="10" x2="${w - 10}" y1="${ys(.8)}" y2="${ys(.8)}" stroke="${DIM}" stroke-dasharray="4 6"/>
+    <text x="${w - 10}" y="${ys(.8) - 6}" fill="${MUTED}" font-size="12" text-anchor="end" font-family="Onest">80% — «отлично»</text>
+    <polyline points="${pts}" fill="none" stroke="${NEON}" stroke-width="2" style="filter:drop-shadow(0 0 4px ${NEON})"/>
+    ${last.map((r, i) => `<circle cx="${xs(i)}" cy="${ys(r.pts / r.max)}" r="3.5" fill="#000" stroke="${NEON}" stroke-width="2"/>`).join("")}</svg>`;
 }
 
-/* ---------- навигация ---------- */
-function goHome() { cancelAnimationFrame(S.timerId); renderHist(); show("sHome"); }
+function goHome() { cancelAnimationFrame(S.timerId); renderHome(); show("sHome"); }
 document.querySelectorAll(".mode").forEach(b => b.onclick = () => openSetup(b.dataset.mode));
 $("backBtn").onclick = goHome;
-$("homeBtn").onclick = () => { if (!$("sTask").hidden && S.results.length < S.queue.length && !confirm("Выйти? Результат этой попытки не сохранится.")) return; goHome(); };
-$("quitBtn").onclick = () => { if (S.results.length && confirm("Завершить и посмотреть итог по решённым задачам?")) finish(); else if (!S.results.length) goHome(); };
+$("homeBtn").onclick = () => { if (!$("sTask").hidden && !confirm("Выйти? Результат этой попытки не сохранится.")) return; goHome(); };
+$("quitBtn").onclick = () => { if (!S.results.length) return goHome(); if (confirm("Завершить и посмотреть итог по решённым задачам?")) finish(); };
 $("goBtn").onclick = start;
 $("againBtn").onclick = () => openSetup(S.mode);
 $("nextBtn").onclick = () => { S.i++; nextTask(); };
 $("sendBtn").onclick = () => submit();
 $("clickSend").onclick = () => submit();
 $("ans").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
-$("clearBtn").onclick = () => { if (confirm("Удалить всю историю?")) { history = []; saveHist(); renderHist(); } };
-renderHist();
+$("clearBtn").onclick = () => { if (confirm("Удалить всю историю?")) { history = []; saveHist(); renderHome(); } };
+tryNew(); renderHome();
 </script>
 </body>
 </html>
