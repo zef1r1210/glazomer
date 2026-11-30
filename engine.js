@@ -35,14 +35,14 @@ let THEME = "dark";
 let BG, NEON, WHITE, MUTED, MINT, AMBER, RED, DIM, INK3;
 function setThemeColors(t) {
   THEME = t;
-  if (t === "light") { BG = "#f7f9fc"; NEON = "#0284c7"; WHITE = "#0f172a"; MUTED = "#5b6b7f"; MINT = "#059669"; AMBER = "#d97706"; RED = "#dc2626"; DIM = "#b6c2d1"; INK3 = "rgba(15,23,42,"; }
-  else { BG = "#000"; NEON = "#38bdf8"; WHITE = "#e9f3ff"; MUTED = "#7d8ea3"; MINT = "#6ee7b7"; AMBER = "#fbbf24"; RED = "#f87171"; DIM = "#3a4656"; INK3 = "rgba(233,243,255,"; }
+  if (t === "light") { BG = "#fbfcfd"; NEON = "#1c5fae"; WHITE = "#10233d"; MUTED = "#52657e"; MINT = "#0f7a55"; AMBER = "#c4720a"; RED = "#c62828"; DIM = "#b3c1d2"; INK3 = "rgba(16,35,61,"; }
+  else { BG = "#0e1a2b"; NEON = "#5cc8f5"; WHITE = "#eaf1f8"; MUTED = "#8ea3bb"; MINT = "#7ee0b5"; AMBER = "#f2b13c"; RED = "#ff7b72"; DIM = "#3b5272"; INK3 = "rgba(234,241,248,"; }
 }
 setThemeColors("dark");
 // полупрозрачный голубой, который работает в обеих темах
-const tint = a => THEME === "light" ? `rgba(2,132,199,${a})` : `rgba(56,189,248,${a})`;
-const ambT = a => THEME === "light" ? `rgba(217,119,6,${a})` : `rgba(251,191,36,${a})`;
-const minT = a => THEME === "light" ? `rgba(5,150,105,${a})` : `rgba(110,231,183,${a})`;
+const tint = a => THEME === "light" ? `rgba(28,95,174,${a})` : `rgba(92,200,245,${a})`;
+const ambT = a => THEME === "light" ? `rgba(196,114,10,${a})` : `rgba(242,177,60,${a})`;
+const minT = a => THEME === "light" ? `rgba(15,122,85,${a})` : `rgba(126,224,181,${a})`;
 
 /* ---------- canvas ---------- */
 const W = 680;
@@ -53,9 +53,12 @@ function prep(el, h) {
   g.fillStyle = BG; g.fillRect(0, 0, W, h); g.lineCap = "round"; g.lineJoin = "round";
   el.hidden = false; return g;
 }
-const glow = (g, c, b = 12) => { if (THEME === "light") { g.shadowBlur = 0; return; } g.shadowColor = c; g.shadowBlur = b; };
+// чертёжный стиль — чёткие линии без свечения
+const glow = g => { g.shadowBlur = 0; };
 const noGlow = g => { g.shadowBlur = 0; };
-function txt(g, s, x, y, { c = MUTED, size = 22, align = "center", w = 400 } = {}) { g.fillStyle = c; g.font = `${w} ${size}px Onest, system-ui, sans-serif`; g.textAlign = align; g.fillText(s, x, y); }
+// на узком экране холст уменьшается — подписи увеличиваем, чтобы они оставались читаемыми (≈ не меньше 12 px)
+const fontK = g => { const cw = g.canvas.clientWidth || W; return Math.max(1, Math.min(1.45, 460 / cw)); };
+function txt(g, s, x, y, { c = MUTED, size = 22, align = "center", w = 400 } = {}) { g.fillStyle = c; g.font = `${w} ${Math.round(size * fontK(g))}px "Golos Text", system-ui, sans-serif`; g.textAlign = align; g.fillText(s, x, y); }
 function dot(g, x, y, r, c, b = 14) { glow(g, c, b); g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); noGlow(g); }
 function cross(g, x, y, c) { glow(g, c, 12); g.strokeStyle = c; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x - 10, y); g.lineTo(x + 10, y); g.moveTo(x, y - 10); g.lineTo(x, y + 10); g.stroke(); noGlow(g); }
 function poly(g, pts, stroke, fill, lw = 2) { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); } }

@@ -15,8 +15,8 @@ function axisTicks(g, y, X) {
 }
 
 const RANDOM_TASKS = {
-  segment: { topic: "eye", name: () => L("Точка на отрезке", "Кесиндидеги чекит", "Point on a segment"), gen() {
-    const p = rnd(0.04, 0.96), X = v => SEG.L + v * (SEG.R - SEG.L);
+  segment: { topic: "eye", name: () => L("Точка на отрезке", "Кесиндидеги чекит", "Point on a segment"), gen(lv = 2) {
+    const p = lv === 1 ? rint(1, 9) / 10 : lv === 2 ? rint(1, 19) / 20 : rnd(0.04, 0.96), X = v => SEG.L + v * (SEG.R - SEG.L);
     const base = (g, y) => {
       glow(g, NEON, 10); g.strokeStyle = NEON; g.lineWidth = 2; g.beginPath(); g.moveTo(SEG.L, y); g.lineTo(SEG.R, y); g.stroke();
       [SEG.L, SEG.R].forEach(x => { g.beginPath(); g.moveTo(x, y - 12); g.lineTo(x, y + 12); g.stroke(); }); noGlow(g);
@@ -49,8 +49,8 @@ const RANDOM_TASKS = {
       } };
   }},
 
-  angle: { topic: "eye", name: () => L("Угол", "Бурч", "Angle"), gen() {
-    const deg = rint(12, 168), rot = rnd(0, 360), cx = 340, cy = 150, Lr = 125;
+  angle: { topic: "eye", name: () => L("Угол", "Бурч", "Angle"), gen(lv = 2) {
+    const deg = lv === 1 ? 15 * rint(1, 11) : lv === 2 ? 5 * rint(3, 33) : rint(12, 168), rot = rnd(0, 360), cx = 340, cy = 150, Lr = 125;
     const ray = (g, a, c, lw = 2, gl = true) => { if (gl) glow(g, c, 10); g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Lr * Math.cos(a), cy - Lr * Math.sin(a)); g.stroke(); noGlow(g); };
     const nearOf = a => [45, 90, 135, 180].reduce((b, k) => Math.abs(k - a) < Math.abs(b - a) ? k : b, 45), near = nearOf(deg), diff = deg - near;
     return { text: L("Сколько градусов в этом угле?", "Бул бурчта канча градус бар?", "How many degrees is this angle?"), unit: "°", h: 300,
@@ -87,10 +87,10 @@ const RANDOM_TASKS = {
       } };
   }},
 
-  area: { topic: "eye", name: () => L("Площадь фигуры", "Фигуранын аянты", "Area of a shape"), gen() {
+  area: { topic: "eye", name: () => L("Площадь фигуры", "Фигуранын аянты", "Area of a shape"), gen(lv = 2) {
     const rw = rint(34, 52), rh = rint(22, 34), cx = 400, cy = 165; let pts, area, curve;
-    if (rand() < 0.5) {
-      const n = rint(5, 8), base = shuffle(Array.from({ length: n }, (_, i) => i)).map(i => (i + rnd(0.15, 0.85)) / n * 2 * Math.PI).sort((a, b) => a - b);
+    if (lv === 1 || (lv === 2 && rand() < 0.5)) {
+      const n = lv === 1 ? rint(4, 5) : rint(5, 8), base = shuffle(Array.from({ length: n }, (_, i) => i)).map(i => (i + rnd(0.15, 0.85)) / n * 2 * Math.PI).sort((a, b) => a - b);
       pts = base.map(tt => { const r = rnd(55, 125); return [cx + r * Math.cos(tt), cy + r * Math.sin(tt)]; });
       area = Math.abs(pts.reduce((s, p, i) => { const q = pts[(i + 1) % pts.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2; curve = false;
     } else {
@@ -135,8 +135,8 @@ const RANDOM_TASKS = {
       } };
   }},
 
-  mass: { topic: "eye", name: () => L("Центр масс", "Масса борбору", "Centre of mass"), type: "point", gen() {
-    const k = rint(3, 10), H = 360, pts = [];
+  mass: { topic: "eye", name: () => L("Центр масс", "Масса борбору", "Centre of mass"), type: "point", gen(lv = 2) {
+    const k = lv === 1 ? rint(3, 4) : lv === 2 ? rint(4, 7) : rint(6, 10), H = 360, pts = [];
     for (let i = 0; i < k; i++) pts.push([rnd(60, W - 60), rnd(40, H - 40)]);
     const cen = P => [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length];
     const [cx, cy] = cen(pts);
@@ -168,8 +168,8 @@ const RANDOM_TASKS = {
       } };
   }},
 
-  triangle: { topic: "mind", name: () => L("Третья сторона треугольника", "Үч бурчтуктун үчүнчү жагы", "Third side of a triangle"), gen() {
-    const A = rint(5, 20), B = rint(5, 20), D = pick([30, 45, 60, 75, 90, 100, 110, 120, 135, 150]);
+  triangle: { topic: "mind", name: () => L("Третья сторона треугольника", "Үч бурчтуктун үчүнчү жагы", "Third side of a triangle"), gen(lv = 2) {
+    const A = lv === 1 ? rint(5, 12) : rint(5, 20), B = lv === 1 ? rint(5, 12) : rint(5, 20), D = lv === 1 ? pick([60, 90, 120]) : lv === 2 ? pick([30, 45, 60, 75, 90, 100, 110, 120, 135, 150]) : rint(20, 160);
     const side = (a, b, d) => Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(d * Math.PI / 180)), X0 = side(A, B, D);
     return { text: L(`Две стороны треугольника — <b>${A}</b> и <b>${B}</b> см, угол между ними <b>${D}°</b>. Какова третья сторона?`, `Үч бурчтуктун эки жагы — <b>${A}</b> жана <b>${B}</b> см, алардын ортосундагы бурч <b>${D}°</b>. Үчүнчү жагы канча?`, `Two sides of a triangle are <b>${A}</b> and <b>${B}</b> cm, the angle between them is <b>${D}°</b>. How long is the third side?`), unit: UNIT_CM(),
       X0, impossible: x => x <= Math.abs(A - B) || x >= A + B, term: TERM().triangle,
@@ -204,8 +204,8 @@ const RANDOM_TASKS = {
       } };
   }},
 
-  cubic: { topic: "mind", name: () => L("Уравнение без формулы", "Формуласыз теңдеме", "Equation without a formula"), gen() {
-    const N = rint(4, 300), root = n => { let x = Math.cbrt(n); for (let i = 0; i < 40; i++) x -= (x * x * x + x - n) / (3 * x * x + 1); return x; }, X0 = root(N);
+  cubic: { topic: "mind", name: () => L("Уравнение без формулы", "Формуласыз теңдеме", "Equation without a formula"), gen(lv = 2) {
+    const N = lv === 1 ? rint(4, 40) : lv === 2 ? rint(4, 300) : rint(150, 360), root = n => { let x = Math.cbrt(n); for (let i = 0; i < 40; i++) x -= (x * x * x + x - n) / (3 * x * x + 1); return x; }, X0 = root(N);
     return { text: L(`Решите приближённо уравнение <b>x³ + x = ${N}</b>.`, `<b>x³ + x = ${N}</b> теңдемесин болжол менен чыгарыңыз.`, `Solve approximately: <b>x³ + x = ${N}</b>.`), unit: "",
       X0, impossible: x => x <= 0, term: TERM().cubic,
       steps: [
@@ -222,7 +222,7 @@ const RANDOM_TASKS = {
           g.strokeStyle = MUTED; g.lineWidth = 1.5; g.beginPath(); g.moveTo(Lx, T); g.lineTo(Lx, B); g.lineTo(R, B); g.stroke();
           const curve = (f, c, lw, dash) => { g.save(); g.beginPath(); g.rect(Lx, T, R - Lx, B - T); g.clip(); if (dash) g.setLineDash(dash); g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); for (let v = 0; v <= xm; v += .03) { const yy = Y(f(v)); v ? g.lineTo(X(v), yy) : g.moveTo(X(v), yy); } g.stroke(); g.restore(); };
           curve(v => v ** 3, focus === 0 || focus === 1 ? AMBER : MUTED, focus === 0 || focus === 1 ? 2.5 : 1.5, [6, 6]); glow(g, NEON, 10); curve(v => v ** 3 + v, NEON, 3); noGlow(g);
-          g.strokeStyle = AMBER; g.lineWidth = 2; g.beginPath(); g.moveTo(Lx, Y(n)); g.lineTo(R, Y(n)); g.stroke(); txt(g, "N = " + n, R - 6, Y(n) - 10, { c: AMBER, size: 22, align: "right" });
+          g.strokeStyle = AMBER; g.lineWidth = 2; g.beginPath(); g.moveTo(Lx, Y(n)); g.lineTo(R, Y(n)); g.stroke(); txt(g, "N = " + n, Lx + 10, Y(n) - 10, { c: AMBER, size: 22, align: "left" });
           const r = root(n), cb = Math.cbrt(n);
           if (focus === 1) dot(g, X(cb), Y(n), 7, AMBER);
           g.setLineDash([4, 5]); g.strokeStyle = WHITE; g.lineWidth = 1; g.beginPath(); g.moveTo(X(r), Y(n)); g.lineTo(X(r), B); g.stroke(); g.setLineDash([]);
@@ -234,15 +234,15 @@ const RANDOM_TASKS = {
       } };
   }},
 
-  average: { topic: "mind", name: () => L("Среднее значение", "Орточо маани", "Average"), extraTime: 10, gen() {
-    const arr = Array.from({ length: 40 }, () => Math.round(10 + 990 * Math.pow(rand(), 2.2)));
+  average: { topic: "mind", name: () => L("Среднее значение", "Орточо маани", "Average"), extraTime: 10, gen(lv = 2) {
+    const cnt = lv === 1 ? 15 : lv === 2 ? 30 : 40, arr = Array.from({ length: cnt }, () => Math.round(10 + 990 * Math.pow(rand(), 2.2)));
     const mean = A => A.reduce((s, v) => s + v, 0) / A.length, X0 = mean(arr), mn = Math.min(...arr), mx = Math.max(...arr), sum = arr.reduce((s, v) => s + v, 0);
-    return { text: L("Каково среднее арифметическое этих 40 чисел?", "Бул 40 сандын орточо арифметикалыгы канча?", "What is the average of these 40 numbers?"), numbers: arr.join(" "), unit: "",
+    return { text: L(`Каково среднее арифметическое этих ${cnt} чисел?`, `Бул ${cnt} сандын орточо арифметикалыгы канча?`, `What is the average of these ${cnt} numbers?`), numbers: arr.join(" "), unit: "",
       X0, impossible: x => x < mn || x > mx, term: TERM().average,
       steps: [
         [L("Ловушка: взять середину между самым маленьким и самым большим числом.", "Тузак: эң кичине жана эң чоң сандын ортосун алуу.", "The trap: taking the middle between the smallest and the largest number."), `(${mn} + ${mx}) ÷ 2 = ${fmt((mn + mx) / 2, 1)}`],
         [L("Но маленьких чисел здесь гораздо больше — они «перевешивают», и среднее сдвигается вниз.", "Бирок бул жерде кичине сандар алда канча көп — алар «басып кетет», орточо төмөн жылат.", "But there are many more small numbers — they “outweigh”, and the average shifts down."), null],
-        [L("Точно: сумма всех чисел, делённая на их количество.", "Так: бардык сандардын суммасы, алардын санына бөлүнгөн.", "Exactly: the sum of all numbers divided by how many there are."), `${sum.toLocaleString(LOCALE())} ÷ 40 = ${fmt(X0, 1)}`],
+        [L("Точно: сумма всех чисел, делённая на их количество.", "Так: бардык сандардын суммасы, алардын санына бөлүнгөн.", "Exactly: the sum of all numbers divided by how many there are."), `${sum.toLocaleString(LOCALE())} ÷ ${cnt} = ${fmt(X0, 1)}`],
       ],
       explore(host) {
         const x = explorerShell(host, L("Среднее — точка равновесия. Числа — грузики на линейке, треугольник — опора. Перетащите грузики.", "Орточо — тең салмак чекити. Сандар — сызгычтагы жүктөр, үч бурчтук — таяныч. Жүктөрдү сүйрөңүз.", "The average is the balance point. Numbers are weights on a ruler, the triangle is the pivot. Drag the weights."));
@@ -306,7 +306,7 @@ function solid3d(host, spec) {
 function dimLine(g, v, a, b, label, color = AMBER) {
   line3(g, v, [a, b], color, { lw: 3, back: false, glowIt: true });
   [a, b].forEach(p => { const q = v.P(p); dot(g, q[0], q[1], 4, color, 6); });
-  const m = v.P([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]); txt(g, label, m[0] + 14, m[1] + 8, { size: 24, c: color, w: 500, align: "left" });
+  const m = v.P([a[0] + (b[0] - a[0]) * .75, a[1] + (b[1] - a[1]) * .75, a[2] + (b[2] - a[2]) * .75]); txt(g, label, m[0] + 14, m[1] + 8, { size: 24, c: color, w: 500, align: "left" });
 }
 
 function montecarlo(host, spec) {
@@ -419,8 +419,8 @@ const ART = () => ({
 /* =========================================================
    v6: новые задачи из статьи — пример 9 (ломаная), 19 (парабола), 24 (стандартное отклонение), 27 (камень)
    ========================================================= */
-RANDOM_TASKS.broken = { topic: "phys", name: () => L("Длина ломаной", "Сынык сызыктын узундугу", "Length of a broken line"), gen() {
-  const n = rint(2, 4), unit = rint(50, 80), pts = [[rnd(70, 140), rnd(60, 260)]];
+RANDOM_TASKS.broken = { topic: "phys", name: () => L("Длина ломаной", "Сынык сызыктын узундугу", "Length of a broken line"), gen(lv = 2) {
+  const n = lv + 1, unit = rint(50, 80), pts = [[rnd(70, 140), rnd(60, 260)]];
   for (let i = 0; i < n; i++) { let p, tries = 0; do { const a = rnd(0, 2 * Math.PI), l = rnd(70, 190); p = [pts[i][0] + l * Math.cos(a), pts[i][1] + l * Math.sin(a)]; } while ((p[0] < 40 || p[0] > 640 || p[1] < 70 || p[1] > 300) && ++tries < 60); pts.push(p); }
   const segs = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])), total = segs.reduce((s, v) => s + v, 0), X0 = total / unit;
   const base = g => { g.strokeStyle = WHITE; g.lineWidth = 3; g.beginPath(); g.moveTo(30, 34); g.lineTo(30 + unit, 34); g.stroke(); [30, 30 + unit].forEach(x => { g.beginPath(); g.moveTo(x, 26); g.lineTo(x, 42); g.stroke(); }); txt(g, "= 1", 42 + unit, 42, { size: 24, c: WHITE, align: "left" });
@@ -447,10 +447,10 @@ RANDOM_TASKS.broken = { topic: "phys", name: () => L("Длина ломаной"
     } };
 }};
 
-RANDOM_TASKS.stdev = { topic: "phys", name: () => L("Стандартное отклонение", "Стандарттык четтөө", "Standard deviation"), extraTime: 10, gen() {
-  const m0 = rint(30, 70), s0 = rnd(4, 18), arr = Array.from({ length: 12 }, () => Math.max(1, Math.round(m0 + s0 * (rand() + rand() + rand() - 1.5) * 1.4)));
+RANDOM_TASKS.stdev = { topic: "phys", name: () => L("Стандартное отклонение", "Стандарттык четтөө", "Standard deviation"), extraTime: 10, gen(lv = 2) {
+  const cnt = lv === 1 ? 6 : lv === 2 ? 10 : 12, m0 = rint(30, 70), s0 = rnd(4, 18), arr = Array.from({ length: cnt }, () => Math.max(1, Math.round(m0 + s0 * (rand() + rand() + rand() - 1.5) * 1.4)));
   const mean = arr.reduce((s, v) => s + v, 0) / arr.length, X0 = Math.sqrt(arr.reduce((s, v) => s + (v - mean) ** 2, 0) / arr.length);
-  return { text: L("Каково стандартное отклонение этих 12 чисел от их среднего?", "Бул 12 сандын орточосунан стандарттык четтөөсү канча?", "What is the standard deviation of these 12 numbers from their mean?"), numbers: arr.join(" "), unit: "",
+  return { text: L(`Каково стандартное отклонение этих ${cnt} чисел от их среднего?`, `Бул ${cnt} сандын орточосунан стандарттык четтөөсү канча?`, `What is the standard deviation of these ${cnt} numbers from their mean?`), numbers: arr.join(" "), unit: "",
     X0, impossible: x => x <= 0 || x > (Math.max(...arr) - Math.min(...arr)), th: [0.2, 0.35, 0.5], term: L("стандартное отклонение", "стандарттык четтөөнү", "the standard deviation"),
     art: L("Пример 24 статьи. Автор пишет, что для глазомера эта задача трудная, поэтому граница «отлично» может быть 20% — здесь так и сделано.", "Макаланын 24-мисалы. Автор бул маселе көз өлчөм үчүн оор экенин, ошондуктан «эң жакшы» чеги 20% болушу мүмкүн экенин жазат — бул жерде ушундай жасалган.", "Example 24 of the article. The author says this is hard for the eye measurer, so the “excellent” boundary may be 20% — as done here."),
     steps: [[L("Сначала среднее.", "Адегенде орточо.", "First, the mean."), `x̄ = ${fmt(mean, 1)}`],
@@ -473,8 +473,8 @@ RANDOM_TASKS.stdev = { topic: "phys", name: () => L("Стандартное от
     } };
 }};
 
-RANDOM_TASKS.stone = { topic: "phys", name: () => L("Камень вверх", "Жогору ыргытылган таш", "Stone thrown up"), gen() {
-  const v = rint(5, 30), g0 = 9.8, X0 = v * v / (2 * g0);
+RANDOM_TASKS.stone = { topic: "phys", name: () => L("Камень вверх", "Жогору ыргытылган таш", "Stone thrown up"), gen(lv = 2) {
+  const v = lv === 1 ? pick([10, 20, 30]) : rint(5, 30), g0 = 9.8, X0 = v * v / (2 * g0);
   return { text: L(`Камень бросили вертикально вверх со скоростью <b>${v} м/с</b>. На какую высоту он поднимется? (Сопротивлением воздуха пренебречь.)`, `Ташты <b>${v} м/с</b> ылдамдык менен тик жогору ыргытышты. Ал кандай бийиктикке көтөрүлөт? (Абанын каршылыгын эске албайбыз.)`, `A stone is thrown straight up at <b>${v} m/s</b>. How high will it rise? (Ignore air resistance.)`), unit: L("м", "м", "m"),
     X0, impossible: x => x <= 0, term: L("высоту подъёма", "көтөрүлүү бийиктигин", "the height reached"),
     art: L("Пример 27 статьи (раздел «Физика») — правила равноускоренного движения: «Камень бросили вверх со скоростью 10 м/с. На какую высоту он поднимется?»", "Макаланын 27-мисалы («Физика» бөлүмү) — бирдей ылдамдануучу кыймылдын эрежелери: «Ташты 10 м/с ылдамдык менен жогору ыргытышты. Ал кандай бийиктикке көтөрүлөт?»", "Example 27 of the article (Physics) — rules of accelerated motion: “A stone is thrown upward at 10 m/s. What height will it reach?”"),
@@ -501,10 +501,11 @@ RANDOM_TASKS.stone = { topic: "phys", name: () => L("Камень вверх", "
     } };
 }};
 
-RANDOM_TASKS.parabola = { topic: "phys", type: "point", name: () => L("Вершина параболы", "Параболанын чокусу", "Vertex of a parabola"), gen() {
+RANDOM_TASKS.parabola = { topic: "phys", type: "point", name: () => L("Вершина параболы", "Параболанын чокусу", "Vertex of a parabola"), gen(lv = 2) {
   const H = 340, hx = rnd(180, 500), up = rand() < .5, ky = up ? rnd(240, 300) : rnd(50, 110), a = (up ? -1 : 1) * rnd(0.004, 0.012);
   const f = x => ky + a * (x - hx) ** 2, xs = [], cand = shuffle([rnd(40, hx - 60), rnd(hx + 50, 640), rnd(40, 640)]);
-  cand.forEach(x => { if (f(x) > 15 && f(x) < H - 15 && xs.every(o => Math.abs(o - x) > 60)) xs.push(x); });
+  if (lv === 1) { const d = Math.min(hx - 40, 640 - hx, rnd(80, 200)); [hx - d, hx + d].forEach(x => { if (f(x) > 15 && f(x) < H - 15) xs.push(x); }); }
+  cand.forEach(x => { if (xs.length < 3 && f(x) > 15 && f(x) < H - 15 && xs.every(o => Math.abs(o - x) > 60)) xs.push(x); });
   while (xs.length < 3) { const x = rnd(40, 640); if (f(x) > 15 && f(x) < H - 15 && xs.every(o => Math.abs(o - x) > 50)) xs.push(x); }
   const P = xs.map(x => [x, f(x)]);
   const vertex = Q => { // парабола с вертикальной осью через 3 точки

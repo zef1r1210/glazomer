@@ -121,6 +121,15 @@ const STR = {
   kbHint: ["С клавиатуры: стрелки двигают крестик, Shift — мельче, Enter — ответить.", "Клавиатурадан: жебелер крестикти жылдырат, Shift — майдараак, Enter — жооп берүү.", "Keyboard: arrows move the cross, Shift for fine steps, Enter to answer."],
   exportBtn: ["Сохранить в файл", "Файлга сактоо", "Save to file"], importBtn: ["Загрузить из файла", "Файлдан жүктөө", "Load from file"],
   imported: ["Загружено результатов: {n}", "Жүктөлгөн жыйынтыктар: {n}", "Results loaded: {n}"], importBad: ["Не получилось прочитать файл — нужен файл, сохранённый этим сайтом.", "Файлды окуу мүмкүн болгон жок — бул сайт сактаган файл керек.", "Couldn't read the file — use one saved by this site."],
+  moreAbout: ["Статья 1996 года, гипотеза, оценка, урок для учителя, история", "1996-жылкы макала, гипотеза, баалоо, мугалим үчүн сабак, тарых", "The 1996 article, hypothesis, marking, a lesson for teachers, history"],
+  moreKids: ["Игра без чисел: найди точку, которой не хватает", "Сансыз оюн: жетишпеген чекитти тап", "A game without numbers: find the missing dot"],
+  level: ["уровень", "деңгээл", "level"], levelUp: ["Уровень этой задачи повышен ↑", "Бул маселенин деңгээли көтөрүлдү ↑", "Level up for this task ↑"],
+  retryNo: ["Пока далеко. Подсказка:", "Азырынча алыс. Кеңеш:", "Still far off. Hint:"], retryMiss: ["Ответ не попал в интервал. Подсказка:", "Жооп аралыкка кирген жок. Кеңеш:", "The answer is outside your interval. Hint:"],
+  retryTry: ["Попробуйте ещё раз — ответ покажем после второй попытки.", "Дагы бир жолу аракет кылыңыз — жоопту экинчи аракеттен кийин көрсөтөбүз.", "Try once more — we'll show the answer after the second try."],
+  secondTry: ["(со второй попытки)", "(экинчи аракеттен)", "(on the second try)"],
+  forged: ["баллы изменены (было {c}, пересчитано)", "упайлар өзгөртүлгөн ({c} болчу, кайра эсептелди)", "points edited (claimed {c}, recalculated)"],
+  unverified: ["не проверено", "текшерилген жок", "not verified"], attempts: ["попыток: {n}", "аракеттер: {n}", "attempts: {n}"], notCounted: ["не в зачёт", "эсепке кирбейт", "not counted"],
+  teacherCheck: ["Баллы пересчитываются здесь заново по ответам учеников — подправить свои баллы в тексте не получится. Если ученик проходил вариант несколько раз, в зачёт идёт первая попытка.", "Упайлар бул жерде окуучулардын жооптору боюнча кайра эсептелет — тексттеги упайларды өзгөртүүгө болбойт. Эгер окуучу вариантты бир нече жолу өтсө, биринчи аракет эсепке кирет.", "Points are recalculated here from the students' answers — editing the points in the text won't work. If a student took the variant several times, the first attempt counts."],
   hotH: ["Для малышей: горячо — холодно", "Кичинекейлер үчүн: ысык — суук", "For little ones: hot and cold"],
   hotP: ["Рисунок почти симметричный — одной точки не хватает. Водите пальцем: чем ближе, тем ярче рисунок. Нажмите, где точка должна быть.", "Сүрөт дээрлик симметриялуу — бир чекит жетишпейт. Манжаңызды жылдырыңыз: канча жакын болсо, сүрөт ошончо жарык. Чекит турушу керек болгон жерди басыңыз.", "The picture is almost symmetric — one dot is missing. Move your finger: the closer you are, the brighter it glows. Tap where the dot belongs."],
   cold: ["Холодно", "Суук", "Cold"], warm: ["Теплее", "Жылыраак", "Warmer"], hot: ["Горячо!", "Ысык!", "Hot!"], foundIt: ["Нашёл! 🎉", "Таптың! 🎉", "Found it! 🎉"], newPic: ["Новый рисунок", "Жаңы сүрөт", "New picture"],
@@ -170,6 +179,9 @@ ru: `<p class="about-lead">В 1996 году математик Павел Сер
 <details><summary><span>История</span></summary><div class="ch">
 <p>Впервые такие задачи дали как дополнительное неофициальное соревнование на XXI Всесоюзной математической олимпиаде школьников во Фрунзе (так тогда назывался Бишкек) в 1987 году. Участникам и руководителям команд метод понравился.</p>
 <p>Источник: P. S. Pankov. Independent Learning for Open Society // Сборник по итогам семинаров программы «Поддержка высшего образования». — Фонд «Сорос-Кыргызстан», Бишкек, 1996. — Вып. 3, с. 27–38.</p></div></details>
+<details><summary><span>Что из статьи, а что добавлено на сайте</span></summary><div class="ch">
+<p><b>Из статьи:</b> идея и определение задачи на глазомер; шаги «случайные данные → точный ответ → условие → ответ → сравнение»; оценка через |ln(X/X₀)| и границы 10/20/40%; «невозможный ответ» = «плохо»; интервальные ответы; одноразовые и случайные задачи; примеры 6, 8, 9, 13, 16–19, 23–25, 27; урок для учителя; выбор языка.</p>
+<p><b>Решения сайта (предварительные, согласуются с автором):</b> 20 секунд на задачу; границы для точек 5/10/20% ширины поля; границы для интервалов; одноразовых задач не больше трети; уровни сложности; вторая попытка в обучении; 7 одноразовых задач, которых нет в статье (отмечены в разборе); кыргызский и английский переводы — проверяются.</p></div></details>
 </div>`,
 ky: `<p class="about-lead">1996-жылы математик Павел Сергеевич Панков «Сорос-Кыргызстан» фондунун жыйнагында «Independent Learning for Open Society» деген макаласын жарыялаган. Төмөндө — бул сайт курулган негизги идеялар.</p>
 <div class="chapters">
@@ -196,6 +208,9 @@ ky: `<p class="about-lead">1996-жылы математик Павел Серг�
 <details><summary><span>Тарых</span></summary><div class="ch">
 <p>Мындай маселелер биринчи жолу 1987-жылы Фрунзеде (Бишкек ошондо ушундай аталчу) өткөн мектеп окуучуларынын XXI Бүткүл союздук математикалык олимпиадасында кошумча расмий эмес мелдеш катары берилген. Катышуучуларга жана команда жетекчилерине ыкма жаккан.</p>
 <p>Булак: P. S. Pankov. Independent Learning for Open Society // «Жогорку билимди колдоо» программасынын семинарларынын жыйынтыгы боюнча жыйнак. — «Сорос-Кыргызстан» фонду, Бишкек, 1996. — 3-чыгарылыш, 27–38-б.</p></div></details>
+<details><summary><span>Эмне макаладан алынды, эмне сайтта кошулду</span></summary><div class="ch">
+<p><b>Макаладан:</b> көз өлчөм маселесинин идеясы жана аныктамасы; «кокус берилиштер → так жооп → шарт → жооп → салыштыруу» кадамдары; |ln(X/X₀)| аркылуу баалоо жана 10/20/40% чектери; «мүмкүн эмес жооп» = «начар»; аралык жооптор; бир жолку жана кокус маселелер; 6, 8, 9, 13, 16–19, 23–25, 27-мисалдар; мугалим үчүн сабак; тил тандоо.</p>
+<p><b>Сайттын чечимдери (алдын ала, автор менен макулдашылат):</b> маселеге 20 секунд; чекиттер үчүн талаанын туурасынын 5/10/20% чектери; аралыктар үчүн чектер; бир жолку маселелер үчтөн бирден ашпайт; татаалдык деңгээлдери; үйрөнүүдөгү экинчи аракет; макалада жок 7 бир жолку маселе (талдоодо белгиленген); кыргызча жана англисче котормолор — текшерилүүдө.</p></div></details>
 </div>`,
 en: `<p class="about-lead">In 1996 the mathematician Pavel S. Pankov published the article “Independent Learning for Open Society” in a collection by the Soros Foundation Kyrgyzstan. Below are its main ideas — the ones this site is built on.</p>
 <div class="chapters">
@@ -222,5 +237,8 @@ en: `<p class="about-lead">In 1996 the mathematician Pavel S. Pankov published t
 <details><summary><span>History</span></summary><div class="ch">
 <p>Such problems were first given as an extra, unofficial competition at the 21st USSR National Mathematical Olympiad for secondary schools in Frunze (now Bishkek) in 1987. Participants and team leaders liked the approach.</p>
 <p>Source: P. S. Pankov. Independent Learning for Open Society // Collection of papers of the “Higher Education Support” programme seminars. — Soros Foundation Kyrgyzstan, Bishkek, 1996. — Issue 3, pp. 27–38.</p></div></details>
+<details><summary><span>What comes from the article and what the site adds</span></summary><div class="ch">
+<p><b>From the article:</b> the idea and definition of an eye-measurer problem; the steps “random data → exact answer → condition → answer → comparison”; marking by |ln(X/X₀)| with 10/20/40% boundaries; “impossible answer” = “poor”; interval answers; one-time vs random problems; Examples 6, 8, 9, 13, 16–19, 23–25, 27; the teacher's lesson; language choice.</p>
+<p><b>Site decisions (preliminary, being agreed with the author):</b> 20 seconds per problem; 5/10/20% of field width for point answers; interval boundaries; one-time problems at most a third; difficulty levels; a second try in learning mode; 7 one-time problems not in the article (marked in the review); Kyrgyz and English translations — under review.</p></div></details>
 </div>`,
 };

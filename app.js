@@ -57,7 +57,7 @@ hcv.addEventListener("pointerdown", e => {
 $("tryNext").onclick = tryNew;
 
 /* ---------- состояние ---------- */
-const S = { fmt: "num", retry: false, leaves: 0, seen: new Set(), mode: "learn", queue: [], i: 0, results: [], cur: null, def: null, answered: false, mark: null, timerId: null, tStart: 0, limit: 20, t0: 0, name: "", code: "", ex: null, lastR: null };
+const S = { lv: {}, streak: {}, second: false, fmt: "num", retry: false, leaves: 0, seen: new Set(), mode: "learn", queue: [], i: 0, results: [], cur: null, def: null, answered: false, mark: null, timerId: null, tStart: 0, limit: 20, t0: 0, name: "", code: "", ex: null, lastR: null };
 const CONTEST_TIME = CFG.contestTime, STORE = "glazomer-v4-history", DAYSTORE = "glazomer-v4-day";
 let history = [];
 try { history = JSON.parse(store.get(STORE) || store.get("glazomer-v3-history") || "[]"); } catch (e) {}
@@ -65,7 +65,7 @@ const saveHist = () => store.set(STORE, JSON.stringify(history));
 const getDay = () => { try { const d = JSON.parse(store.get(DAYSTORE) || "null"); return d && d.date === todayKey() ? d : null; } catch (e) { return null; } };
 const modeName = m => t(m === "contest" ? "modeContest" : m === "daily" ? "modeDay" : "modeLearn");
 const nameOf = def => typeof def.name === "function" ? def.name() : def.name;
-function show(id) { ["sHome", "sSetup", "sTask", "sFinal", "sTeacher"].forEach(s => $(s).hidden = s !== id); $("quitBtn").hidden = id !== "sTask"; window.scrollTo(0, 0); }
+function show(id) { ["sHome", "sSetup", "sTask", "sFinal", "sTeacher", "sAbout", "sKids"].forEach(s => $(s).hidden = s !== id); $("quitBtn").hidden = id !== "sTask"; window.scrollTo(0, 0); }
 
 /* ---------- настройка ---------- */
 function openSetup(mode) {
@@ -111,7 +111,7 @@ function begin(queue) {
 function start() {
   const topics = selTopics(); if (!topics.length) return;
   S.name = $("nameIn").value.trim(); S.code = $("codeIn").value.trim().toUpperCase();
-  S.fmt = $("fmts").querySelector("input:checked").value; S.retry = S.mode === "contest" && !!S.code && !!store.get(doneKey()); S.leaves = 0; S.seen = new Set();
+  S.fmt = $("fmts").querySelector("input:checked").value; S.topics = topics; S.count = selCount(); S.startTs = Date.now(); S.retry = S.mode === "contest" && !!S.code && !!store.get(doneKey()); S.leaves = 0; S.seen = new Set(); S.lv = {}; S.streak = {};
   rand = S.mode === "contest" && S.code ? seeded(S.code) : Math.random;
   begin(buildQueue(selCount(), topics));
 }
@@ -126,10 +126,13 @@ function startDaily() {
 function paintDots() { [...$("dots").children].forEach((d, i) => { d.className = i === S.i && i >= S.results.length ? "cur" : i < S.results.length ? (S.mode === "learn" ? S.results[i].g : "done") : ""; }); }
 function nextTask() {
   if (S.i >= S.queue.length) return finish();
-  const def = S.queue[S.i]; S.def = def; S.cur = def.gen(); S.answered = false; S.mark = null; S.ex = null;
+  const def = S.queue[S.i]; S.def = def; S.answered = false; S.mark = null; S.ex = null; S.second = false; $("retryBox").hidden = true;
+  // уровень сложности: в обучении растёт после двух «отлично» подряд и снижается после «плохо»; в соревновании и задаче дня всегда 2
+  S.curLv = def.topic === "once" ? 0 : S.mode === "learn" ? (S.lv[def.key] || 1) : 2;
+  S.cur = def.gen(S.curLv || undefined);
   const isPoint = def.type === "point";
   $("pLbl").innerHTML = t("taskOf", { i: S.i + 1, n: S.queue.length }); paintDots();
-  $("kind").textContent = nameOf(def);
+  $("kind").textContent = nameOf(def) + (S.mode === "learn" && S.curLv ? ` · ${t("level")} ${S.curLv}` : "");
   $("task").innerHTML = S.cur.text + (S.cur.numbers ? `<div class="numbers">${S.cur.numbers.split(" ").map(v => `<span>${v}</span>`).join("")}</div>` : "");
   // пример перед первой задачей каждого вида (статья: объяснять примером лучше, чем текстом)
   const exb = $("exBox"); exb.hidden = true;
@@ -174,6 +177,12 @@ $("cv").addEventListener("pointerdown", e => {
   if (!S.cur || S.answered || S.def.type !== "point") return;
   S.mark = toCanvas($("cv"), e); S.cur.draw(prep($("cv"), S.cur.h), S.mark); $("clickSend").disabled = false;
 });
+/* Оценка ответа без привязки к экрану — ей же учитель пересчитывает баллы. ans: число | [x, y] | [от, до] | null */
+function gradeOf(def, cur, ans, fmtMode) {
+  if (def.type === "point") { if (!ans) return "bad"; const err = Math.hypot(ans[0] - cur.X0[0], ans[1] - cur.X0[1]) / W; return gradeBy(err, cur.th || CFG.point); }
+  if (fmtMode === "int") { if (!ans) return "bad"; const [lo, hi] = ans; if (!(lo <= cur.X0 && cur.X0 <= hi)) return "miss"; return gradeBy(lo > 0 ? Math.log(hi / lo) : Infinity, CFG.interval); }
+  if (!Number.isFinite(ans)) return "bad"; if (cur.impossible(ans)) return "bad"; return gradeBy(ans > 0 ? Math.abs(Math.log(ans / cur.X0)) : Infinity, cur.th || CFG.num);
+}
 function evaluate(timeUp) {
   const cur = S.cur;
   if (S.def.type === "point") {
@@ -206,6 +215,20 @@ function submit(timeUp = false) {
   const secs = (performance.now() - S.tStart) / 1000;
   ["ans", "ansLo", "ansHi"].forEach(id => $(id).disabled = true); $("sendBtn").disabled = $("sendBtn2").disabled = true; $("clickSend").disabled = true;
   const r = evaluate(timeUp);
+  // вторая попытка в обучении: если ответ далёкий — подсказка первого шага, ответ пока не показываем
+  if (S.mode === "learn" && !S.second && !timeUp && !r.note && !["excellent", "good"].includes(r.g)) {
+    S.second = true; S.firstG = r.g; S.answered = false;
+    const [tx, f] = S.cur.steps[0];
+    $("retryBox").hidden = false; $("retryMsg").textContent = `${t(r.g === "miss" ? "retryMiss" : "retryNo")} ${tx}`; const showF = f && !/[0-9]/.test(f); $("retryF").textContent = showF ? f : ""; $("retryF").hidden = !showF; // формулу с числами не показываем — она может выдать ответ
+    ["ans", "ansLo", "ansHi"].forEach(id => $(id).disabled = false); $("sendBtn").disabled = $("sendBtn2").disabled = false; $("clickSend").disabled = !S.mark;
+    if (S.def.type !== "point") { const el = $(S.isInt ? "ansLo" : "ans"); el.select(); el.focus({ preventScroll: true }); }
+    startTimer(); return;
+  }
+  $("retryBox").hidden = true;
+  if (S.mode === "learn" && S.curLv) { const k = S.def.key, st = (S.streak[k] || 0); if (r.g === "excellent" && !S.second) { S.streak[k] = st + 1; if (S.streak[k] >= 2 && S.curLv < 3) { S.lv[k] = S.curLv + 1; S.streak[k] = 0; S.lvUp = true; } } else { S.streak[k] = 0; if ((r.g === "bad" || r.g === "miss") && S.curLv > 1) S.lv[k] = S.curLv - 1; } }
+  if (S.second) r.try2 = true;
+  r.ans = r.point ? (S.mark ? [Math.round(S.mark[0]), Math.round(S.mark[1])] : null) : r.int ? (r.lo != null ? [r.lo, r.hi] : null) : (Number.isFinite(r.X) ? r.X : null);
+  if (r.point && r.ans) r.g = gradeOf(S.def, S.cur, r.ans, "num"); // та же точность, что у учителя
   S.results.push({ key: S.def.key, def: S.def, cur: S.cur, secs, ...r });
   if (S.mode !== "learn") {
     $("accepted").hidden = false; $("accepted").textContent = t(timeUp ? "timeUp" : "accepted");
@@ -224,7 +247,7 @@ function submit(timeUp = false) {
 function renderFeedback() {
   const r = S.lastR, cur = S.cur, n = nums(r, cur);
   $("grade").textContent = r.note ? t(r.note) : gName(r.g); $("grade").className = "grade " + r.g;
-  $("congrats").textContent = r.g === "excellent" ? t("congrats", { x: cur.term || "" }) : "";
+  $("congrats").textContent = (r.g === "excellent" ? t("congrats", { x: cur.term || "" }) : "") + (r.try2 ? " " + t("secondTry") : "") + (S.lvUp ? " " + t("levelUp") : ""); S.lvUp = false;
   $("rX0").textContent = n.X0s; $("rX").textContent = n.Xs; $("rAbs").textContent = n.absS; $("rRel").textContent = r.int ? n.relS : Number.isFinite(r.err) ? pct(r.err) : "—";
   $("lAbs").textContent = r.int ? t("hitW") : "|X − X₀|"; $("lRel").textContent = r.int ? t("widthW") : t("error");
   if (r.int) errScale($("scale"), null, cur.X0, cur.unit, r); else if (!r.point) errScale($("scale"), r.X, cur.X0, cur.unit); else $("scale").innerHTML = "";
@@ -243,7 +266,7 @@ function finish() {
   const fin = share >= 0.8 ? "excellent" : share >= 0.6 ? "good" : share >= 0.4 ? "sat" : "bad";
   const ok = S.results.filter(r => Number.isFinite(r.err)), avg = ok.length ? ok.reduce((s, r) => s + r.err, 0) / ok.length : NaN;
   const final = { mode: S.mode, name: S.name, code: S.code, pts, max, fin, n, avg: Number.isFinite(avg) ? avg : null,
-    exc: S.results.filter(r => r.g === "excellent").length, emo: S.results.map(r => GEMO[r.g]).join(""), secs: Math.round((performance.now() - S.t0) / 1000), ts: Date.now(), retry: S.retry, leaves: S.leaves, fmt: S.fmt };
+    exc: S.results.filter(r => r.g === "excellent").length, emo: S.results.map(r => GEMO[r.g]).join(""), secs: Math.round((performance.now() - S.t0) / 1000), ts: Date.now(), retry: S.retry, leaves: S.leaves, fmt: S.fmt, tp: S.topics, k: S.count, t0: S.startTs, ans: S.results.map(r => r.ans ?? null) };
   const ints = S.results.filter(r => r.int && r.lo != null);
   if (ints.length) { const hits = ints.filter(r => r.inside); final.self = { n: ints.length, hits: hits.length, w: hits.length ? hits.reduce((s, r) => s + r.width, 0) / hits.length : null }; }
   if (S.mode === "contest" && S.code) { store.set(`glazomer-done-${S.code}-${S.name.toLowerCase()}`, "1"); }
@@ -277,7 +300,7 @@ function showFinal(f, withReview) {
   review.parentElement.hidden = !withReview;
   const title = f.mode === "daily" ? `${modeName("daily")} · ${day}` : t(f.mode === "contest" ? "shareTitleContest" : "shareTitleLearn");
   const flags = [f.retry ? t("retryMark") : null, f.leaves ? t("leftPage", { n: f.leaves }) : null].filter(Boolean).join(" · ");
-  const code = "GZ1:" + btoa(unescape(encodeURIComponent(JSON.stringify({ c: f.code || "", n: f.name || "", p: f.pts, m: f.max, a: f.avg, l: f.leaves || 0, r: f.retry ? 1 : 0, ts: f.ts || Date.now() }))));
+  const code = "GZ2:" + btoa(unescape(encodeURIComponent(JSON.stringify({ c: f.code || "", n: f.name || "", p: f.pts, m: f.max, a: f.avg, l: f.leaves || 0, r: f.retry ? 1 : 0, ts: f.ts || Date.now(), t0: f.t0, tp: f.tp, k: f.k, f: f.fmt, ans: f.ans }))));
   shareText = [title, f.name || null, f.mode === "contest" && f.code ? `${t("variantW")} ${f.code}` : null, `${f.emo}  ${f.pts}/${f.max}`, `${t("avgErrCap")} ${pct(f.avg ?? NaN)}`, flags || null, SITE, f.mode === "contest" ? code : null].filter(Boolean).join("\n");
   $("finFlags").textContent = flags; $("finFlags").hidden = !flags;
   const sf = $("finSelf"); sf.hidden = !f.self;
@@ -335,6 +358,7 @@ document.querySelectorAll(".langs button").forEach(b => b.onclick = () => setLan
 $("themeBtn").onclick = () => setTheme(THEME === "light" ? "dark" : "light");
 
 /* ---------- навигация ---------- */
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { if (b.dataset.go === "sHome") return goHome(); show(b.dataset.go); if (b.dataset.go === "sKids") hotNew(); });
 function goHome() { cancelAnimationFrame(S.timerId); renderHome(); show("sHome"); }
 document.querySelectorAll(".mode").forEach(b => b.onclick = () => openSetup(b.dataset.mode));
 $("backBtn").onclick = goHome;
@@ -352,17 +376,30 @@ $("sendBtn2").onclick = () => submit();
 let teacherRows = [];
 function parseResults(text) {
   const seen = new Set(), rows = [];
-  (text.match(/GZ1:[A-Za-z0-9+/=]+/g) || []).forEach(tok => { try { const o = JSON.parse(decodeURIComponent(escape(atob(tok.slice(4))))); const k = o.n + "|" + o.c + "|" + o.ts; if (!seen.has(k)) { seen.add(k); rows.push(o); } } catch (e) {} });
-  return rows.sort((a, b) => b.p - a.p || (a.a ?? 9) - (b.a ?? 9));
+  (text.match(/GZ[12]:[A-Za-z0-9+/=]+/g) || []).forEach(tok => { try { const o = JSON.parse(decodeURIComponent(escape(atob(tok.slice(4))))); const k = o.n + "|" + o.c + "|" + o.ts; if (!seen.has(k)) { seen.add(k); rows.push(regrade(o)); } } catch (e) {} });
+  // несколько попыток одного ученика с одним кодом: в зачёт идёт первая
+  const first = {}; rows.slice().sort((a, b) => a.ts - b.ts).forEach(o => { const k = (o.n || "").trim().toLowerCase() + "|" + o.c; if (first[k]) { o.dup = true; first[k].multi = (first[k].multi || 1) + 1; } else first[k] = o; });
+  return rows.sort((a, b) => (a.dup - b.dup) || b.p - a.p || (a.a ?? 9) - (b.a ?? 9));
+}
+// учитель заново генерирует те же задачи по коду варианта и сам оценивает присланные ответы
+function regrade(o) {
+  if (!o.c || !Array.isArray(o.ans) || !o.tp || !o.k) { o.unverified = true; return o; }
+  const saved = rand;
+  try { rand = seeded(o.c); const q = buildQueue(o.k, o.tp); let p = 0;
+    q.forEach((def, i) => { const cur = def.gen(2); p += GPTS[gradeOf(def, cur, o.ans[i] ?? null, o.f)]; });
+    if (p !== o.p) { o.claimed = o.p; o.p = p; o.forged = true; }
+  } catch (e) { o.unverified = true; } finally { rand = saved; }
+  return o;
 }
 function renderTeacher() {
   teacherRows = parseResults($("teacherIn").value);
   $("teacherFound").textContent = t("found", { n: teacherRows.length });
   const tb = $("teacherTable"); tb.hidden = !teacherRows.length;
   tb.innerHTML = `<thead><tr><th>${t("colPlace")}</th><th>${t("colName")}</th><th>${t("variantW")}</th><th>${t("colPts")}</th><th>${t("colAvg")}</th><th>${t("colFlags")}</th></tr></thead><tbody></tbody>`;
-  teacherRows.forEach((o, i) => { const tr = document.createElement("tr");
-    [i + 1, o.n || t("noName"), o.c || "—", `${o.p}/${o.m}`, pct(o.a ?? NaN), [o.r ? t("retryMark") : "", o.l ? t("leftPage", { n: o.l }) : ""].filter(Boolean).join(", ")].forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
-    if (o.r || o.l) tr.classList.add("flag"); tb.tBodies[0].appendChild(tr); });
+  let place = 0;
+  teacherRows.forEach((o, i) => { const tr = document.createElement("tr"); if (!o.dup) place++;
+    [o.dup ? "—" : place, o.n || t("noName"), o.c || "—", `${o.p}/${o.m}`, pct(o.a ?? NaN), [o.forged ? t("forged", { c: o.claimed }) : "", o.unverified ? t("unverified") : "", o.multi ? t("attempts", { n: o.multi }) : "", o.dup ? t("notCounted") : "", o.r ? t("retryMark") : "", o.l ? t("leftPage", { n: o.l }) : ""].filter(Boolean).join(", ")].forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+    if (o.r || o.l || o.forged || o.multi || o.unverified) tr.classList.add("flag"); if (o.dup) tr.classList.add("dup"); tb.tBodies[0].appendChild(tr); });
   $("copyTable").hidden = !teacherRows.length;
 }
 $("teacherBtn").onclick = () => { show("sTeacher"); $("teacherIn").focus(); };

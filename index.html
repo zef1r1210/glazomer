@@ -7,7 +7,7 @@
 <meta name="description" content="Представьте ответ, не считая. Тренажёр, задача дня и соревнование по методу П. С. Панкова. Русский, кыргызча, English.">
 <meta name="color-scheme" content="dark light">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0e1a2b">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <meta property="og:title" content="Интеллектуальный глазомер в математике">
@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <!-- Интеллектуальный глазомер в математике — v5. Метод: П. С. Панков, «Independent Learning for Open Society», 1996. -->
 </head>
@@ -56,8 +56,9 @@
   <main id="sHome" class="screen">
     <section style="padding-top:52px">
       <h1 data-i="title"></h1>
+      <svg class="ruler" viewBox="0 0 520 22" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="1" x2="520" y2="1" stroke="currentColor" stroke-width="1.5"/><g stroke="currentColor" stroke-width="1"><path d="M0 1V18 M10 1V6 M20 1V6 M30 1V6 M40 1V6 M50 1V12 M60 1V6 M70 1V6 M80 1V6 M90 1V6 M100 1V18 M110 1V6 M120 1V6 M130 1V6 M140 1V6 M150 1V12 M160 1V6 M170 1V6 M180 1V6 M190 1V6 M200 1V18 M210 1V6 M220 1V6 M230 1V6 M240 1V6 M250 1V12 M260 1V6 M270 1V6 M280 1V6 M290 1V6 M300 1V18 M310 1V6 M320 1V6 M330 1V6 M340 1V6 M350 1V12 M360 1V6 M370 1V6 M380 1V6 M390 1V6 M400 1V18 M410 1V6 M420 1V6 M430 1V6 M440 1V6 M450 1V12 M460 1V6 M470 1V6 M480 1V6 M490 1V6 M500 1V18 M510 1V6 M520 1V6"/></g></svg>
       <p class="lead" data-i="lead"></p>
-      <div class="row" style="margin-top:22px"><button class="btn plain sm" id="introBtn" data-i="introBtn"></button><a class="link" href="#about" data-i="aboutLink"></a></div>
+      <div class="row" style="margin-top:22px"><button class="btn plain sm" id="introBtn" data-i="introBtn"></button><button class="link" data-go="sAbout" data-i="aboutLink"></button></div>
     </section>
     <section class="try" aria-labelledby="tryQ">
       <div class="lbl" data-i="tryLbl"></div>
@@ -70,16 +71,6 @@
       <button class="mode" data-mode="learn"><h3 data-i="learnH"></h3><p data-i="learnP"></p><div class="go" data-i="learnGo"></div></button>
       <button class="mode" data-mode="contest"><h3 data-i="contestH"></h3><p data-i="contestP"></p><div class="go" data-i="contestGo"></div></button>
     </div>
-    <section class="try hotbox" aria-labelledby="hotH">
-      <div class="row" style="justify-content:space-between;align-items:baseline"><h2 id="hotH" data-i="hotH"></h2><button class="link" id="hotNew" data-i="newPic"></button></div>
-      <p class="note" data-i="hotP" style="margin-bottom:14px"></p>
-      <canvas id="hot" style="cursor:none"></canvas>
-      <div class="hot-res" id="hotRes" aria-live="polite"></div>
-    </section>
-    <section class="about" id="about" aria-labelledby="aboutH">
-      <div class="row" style="justify-content:space-between;align-items:baseline"><h2 id="aboutH" data-i="aboutH"></h2><button class="link" id="introAgain" data-i="introAgain"></button></div>
-      <div id="aboutBody"></div>
-    </section>
     <section style="margin-top:44px">
       <div class="row" style="justify-content:space-between"><h2 data-i="progressH"></h2><button class="link" id="clearBtn" data-i="clearAll" hidden></button></div>
       <div class="spark" id="spark"></div>
@@ -87,6 +78,10 @@
       <div class="empty" id="histEmpty" data-i="histEmpty"></div>
       <div class="row" style="margin-top:16px"><button class="btn plain sm" id="exportBtn" data-i="exportBtn"></button><button class="btn plain sm" id="importBtn" data-i="importBtn"></button><input type="file" id="importFile" accept="application/json,.json" hidden><span class="note" id="importMsg" hidden></span></div>
     </section>
+    <nav class="more" aria-label="more">
+      <button class="more-card" data-go="sAbout"><b data-i="aboutH"></b><span data-i="moreAbout"></span></button>
+      <button class="more-card" data-go="sKids"><b data-i="hotH"></b><span data-i="moreKids"></span></button>
+    </nav>
   </main>
 
   <main id="sSetup" class="screen" hidden>
@@ -140,6 +135,7 @@
       <button class="btn" id="clickSend" style="margin-top:16px" data-i="answerBtn" hidden></button>
       <div class="hint" id="hint"></div>
     </div>
+    <div class="retrybox" id="retryBox" hidden role="status"><p id="retryMsg"></p><div class="f" id="retryF"></div><p class="note" data-i="retryTry"></p></div>
     <div class="accepted" id="accepted" hidden></div>
     <section class="feedback" id="feedback" hidden>
       <div class="grade" id="grade"></div>
@@ -183,8 +179,27 @@
     <section style="margin-top:42px"><h2 data-i="reviewH"></h2><p class="note" data-i="reviewNote"></p><ul class="review" id="review"></ul></section>
   </main>
 
+  <main id="sAbout" class="screen" hidden>
+    <section class="about" id="about" aria-labelledby="aboutH" style="margin-top:44px">
+      <div class="row" style="justify-content:space-between;align-items:baseline"><h2 id="aboutH" data-i="aboutH"></h2><button class="link" id="introAgain" data-i="introAgain"></button></div>
+      <div id="aboutBody"></div>
+    </section>
+    <div class="row" style="margin-top:26px"><button class="btn plain" data-go="sHome" data-i="back"></button></div>
+  </main>
+
+  <main id="sKids" class="screen" hidden>
+    <section class="try hotbox" aria-labelledby="hotH" style="margin-top:44px">
+      <div class="row" style="justify-content:space-between;align-items:baseline"><h2 id="hotH" data-i="hotH"></h2><button class="link" id="hotNew" data-i="newPic"></button></div>
+      <p class="note" data-i="hotP" style="margin-bottom:14px"></p>
+      <canvas id="hot" style="cursor:none"></canvas>
+      <div class="hot-res" id="hotRes" aria-live="polite"></div>
+    </section>
+    <div class="row" style="margin-top:26px"><button class="btn plain" data-go="sHome" data-i="back"></button></div>
+  </main>
+
   <main id="sTeacher" class="screen" hidden>
     <section style="padding-top:48px"><h1 data-i="teacherH"></h1><p class="lead" data-i="teacherP"></p></section>
+    <p class="note" data-i="teacherCheck"></p>
     <textarea class="paste" id="teacherIn" rows="7" data-ph="teacherPh"></textarea>
     <div class="row" style="margin-top:12px;justify-content:space-between"><span class="note" id="teacherFound"></span><button class="btn sm" id="copyTable" data-i="copyTable" hidden></button></div>
     <div class="table-wrap"><table class="rtable" id="teacherTable" hidden></table></div>
