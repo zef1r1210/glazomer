@@ -36,7 +36,7 @@ function errScale(el, X, X0, unit, iv) {
 }
 
 /* ---------- попробовать сразу ---------- */
-const hcv = $("hcv"); let tryT = 0.37, tryDone = false, tryStreak = 0, tryMark = null;
+const hcv = $("hcv"); let tryT = 0.37, tryDone = false, tryStreak = 0, tryMark = null, tryCount = 0; const TRY_MAX = 3;
 function tryDraw() {
   const g = prep(hcv, 150), y = 80, X = v => SEG.L + v * (SEG.R - SEG.L);
   glow(g, NEON, 10); g.strokeStyle = NEON; g.lineWidth = 2; g.beginPath(); g.moveTo(SEG.L, y); g.lineTo(SEG.R, y); g.stroke();
@@ -52,9 +52,13 @@ hcv.addEventListener("pointerdown", e => {
   const g = err < 0.02 ? "excellent" : err < 0.05 ? "good" : err < 0.1 ? "sat" : "bad";
   tryStreak = g === "excellent" ? tryStreak + 1 : 0;
   $("tryRes").innerHTML = `<span><strong class="${g}">${GEMO[g]} ${gName(g)}</strong> · ${t("youTapped")} ${fmt(v, 2)}, ${t("miss")} ${fmt(err, 2)}${tryStreak > 1 ? ` · ${t("streak")} ${tryStreak} 🔥` : ""}</span>`;
-  $("tryNext").hidden = false; $("tryNext").focus({ preventScroll: true });
+  tryCount++;
+  // разминка: только 3 пробных задания, потом — переход к настоящим режимам
+  if (tryCount >= TRY_MAX) { $("tryNext").hidden = true; $("tryDoneBox").hidden = false; }
+  else { $("tryNext").hidden = false; $("tryNext").textContent = t("moreN", { i: tryCount + 1, n: TRY_MAX }); $("tryNext").focus({ preventScroll: true }); }
 });
 $("tryNext").onclick = tryNew;
+$("tryAgain").onclick = () => { tryCount = 0; $("tryDoneBox").hidden = true; tryNew(); };
 
 /* ---------- состояние ---------- */
 const S = { lv: {}, streak: {}, second: false, fmt: "num", retry: false, leaves: 0, seen: new Set(), mode: "learn", queue: [], i: 0, results: [], cur: null, def: null, answered: false, mark: null, timerId: null, tStart: 0, limit: 20, t0: 0, name: "", code: "", ex: null, lastR: null };
@@ -361,6 +365,7 @@ $("themeBtn").onclick = () => setTheme(THEME === "light" ? "dark" : "light");
 document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { if (b.dataset.go === "sHome") return goHome(); show(b.dataset.go); if (b.dataset.go === "sKids") hotNew(); });
 function goHome() { cancelAnimationFrame(S.timerId); renderHome(); show("sHome"); }
 document.querySelectorAll(".mode").forEach(b => b.onclick = () => openSetup(b.dataset.mode));
+document.querySelectorAll("[data-mode-go]").forEach(b => b.onclick = () => openSetup(b.dataset.modeGo));
 $("backBtn").onclick = goHome;
 $("homeBtn").onclick = () => { if (!$("sTask").hidden && !confirm(t("confirmLeave"))) return; goHome(); };
 $("quitBtn").onclick = () => { if (!S.results.length) return goHome(); if (confirm(t("confirmFinish"))) finish(); };
